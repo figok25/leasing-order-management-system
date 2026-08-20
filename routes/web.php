@@ -3,6 +3,9 @@
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LeasingController;
+use App\Http\Controllers\OrderController;
+use App\Http\Controllers\VehicleController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -15,6 +18,18 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
+    Route::prefix('orders')->name('orders.')->group(function () {
+        Route::get('/', [OrderController::class, 'index'])->name('index');
+        Route::get('/create', [OrderController::class, 'create'])->name('create');
+        Route::post('/', [OrderController::class, 'store'])->name('store');
+        Route::get('/{order}/edit', [OrderController::class, 'edit'])->name('edit');
+        Route::put('/{order}', [OrderController::class, 'update'])->name('update');
+
+        Route::middleware('role:admin')->group(function () {
+            Route::delete('/{order}', [OrderController::class, 'destroy'])->name('destroy');
+        });
+    });
+
     Route::prefix('customers')->name('customers.')->group(function () {
         Route::get('/', [CustomerController::class, 'index'])->name('index');
         Route::get('/create', [CustomerController::class, 'create'])->name('create');
@@ -24,6 +39,30 @@ Route::middleware('auth')->group(function () {
 
         Route::middleware('role:admin')->group(function () {
             Route::delete('/{customer}', [CustomerController::class, 'destroy'])->name('destroy');
+        });
+    });
+
+    Route::prefix('vehicles')->name('vehicles.')->group(function () {
+        Route::get('/', [VehicleController::class, 'index'])->name('index');
+        Route::get('/create', [VehicleController::class, 'create'])->name('create');
+        Route::post('/', [VehicleController::class, 'store'])->name('store');
+        Route::get('/{vehicle}/edit', [VehicleController::class, 'edit'])->name('edit');
+        Route::put('/{vehicle}', [VehicleController::class, 'update'])->name('update');
+
+        Route::middleware('role:admin')->group(function () {
+            Route::delete('/{vehicle}', [VehicleController::class, 'destroy'])->name('destroy');
+        });
+    });
+
+    Route::prefix('leasings')->name('leasings.')->group(function () {
+        Route::get('/', [LeasingController::class, 'index'])->name('index');
+        Route::get('/create', [LeasingController::class, 'create'])->name('create');
+        Route::post('/', [LeasingController::class, 'store'])->name('store');
+        Route::get('/{leasing}/edit', [LeasingController::class, 'edit'])->name('edit');
+        Route::put('/{leasing}', [LeasingController::class, 'update'])->name('update');
+
+        Route::middleware('role:admin')->group(function () {
+            Route::delete('/{leasing}', [LeasingController::class, 'destroy'])->name('destroy');
         });
     });
 

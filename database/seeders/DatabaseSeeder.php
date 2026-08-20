@@ -18,6 +18,8 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             LeasingSeeder::class,
             SettingSeeder::class,
+            CustomerSeeder::class,
+            VehicleSeeder::class,
         ]);
     }
 }

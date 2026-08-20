@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Vehicle;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class VehicleController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $vehicles = Vehicle::query()
+            ->when($request->filled('q'), function ($query) use ($request) {
+                $keyword = $request->string('q');
+                $query->where(function ($q) use ($keyword) {
+                    $q->where('brand', 'like', "%{$keyword}%")
+                        ->orWhere('model', 'like', "%{$keyword}%")
+                        ->orWhere('color', 'like', "%{$keyword}%");
+                });
+            })
+            ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')))
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('vehicles.index', compact('vehicles'));
+    }
+
+    public function create(): View
+    {
+        return view('vehicles.create');
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        Vehicle::create($this->validateData($request));
+
+        return redirect()->route('vehicles.index')->with('status', 'Kendaraan berhasil ditambahkan.');
+    }
+
+    public function edit(Vehicle $vehicle): View
+    {
+        return view('vehicles.edit', compact('vehicle'));
+    }
+
+    public function update(Request $request, Vehicle $vehicle): RedirectResponse
+    {
+        $vehicle->update($this->validateData($request));
+
+        return redirect()->route('vehicles.index')->with('status', 'Kendaraan berhasil diperbarui.');
+    }
+
+    public function destroy(Vehicle $vehicle): RedirectResponse
+    {
+        $vehicle->delete();
+
+        return redirect()->route('vehicles.index')->with('status', 'Kendaraan berhasil dihapus.');
+    }
+
+    private function validateData(Request $request): array
+    {
+        return $request->validate([
+            'brand' => ['required', 'string', 'max:255'],
+            'model' => ['required', 'string', 'max:255'],
+            'year' => ['required', 'integer', 'min:1990', 'max:'.(date('Y') + 1)],
+            'color' => ['nullable', 'string', 'max:100'],
+            'otr_price' => ['required', 'numeric', 'min:0'],
+            'selling_price' => ['required', 'numeric', 'min:0'],
+            'status' => ['required', 'in:available,reserved,sold'],
+        ]);
+    }
+}

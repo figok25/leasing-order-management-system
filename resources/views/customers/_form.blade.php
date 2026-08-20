@@ -76,8 +76,14 @@
 
     <div>
         <label class="block text-sm font-medium text-slate-700 mb-1">Penghasilan / bulan</label>
-        <input type="number" step="0.01" name="income" value="{{ old('income', $customer->income ?? '') }}"
-            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        @php $incomeRaw = old('income', $customer->income ?? null); @endphp
+        <div class="relative">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">Rp</span>
+            <input type="text" inputmode="numeric" id="income_display"
+                value="{{ $incomeRaw ? number_format((float) $incomeRaw, 0, ',', '.') : '' }}"
+                class="w-full rounded-lg border border-slate-300 pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+        <input type="hidden" id="income" name="income" value="{{ $incomeRaw }}">
     </div>
 
     <div>
@@ -100,3 +106,7 @@
     </button>
     <a href="{{ route('customers.index') }}" class="text-sm text-slate-500 hover:text-slate-700">Batal</a>
 </div>
+
+<script>
+    bindRupiahField('income');
+</script>

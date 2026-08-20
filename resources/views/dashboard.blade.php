@@ -10,7 +10,7 @@
                 <p class="text-blue-100 text-sm">Selamat datang,</p>
                 <h1 class="text-2xl font-semibold text-white">{{ auth()->user()->name }}</h1>
             </div>
-            <a href="#"
+            <a href="{{ route('orders.create') }}"
                 class="bg-white text-blue-600 text-sm font-medium rounded-full px-5 py-2.5 hover:bg-blue-50 transition">
                 + Order Baru
             </a>
