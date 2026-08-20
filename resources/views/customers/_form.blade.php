@@ -1,0 +1,102 @@
+@csrf
+
+<div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+    <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1">NIK <span class="text-red-500">*</span></label>
+        <input type="text" name="nik" maxlength="16" value="{{ old('nik', $customer->nik ?? '') }}" required
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        @error('nik') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
+    </div>
+
+    <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1">Nama Lengkap <span class="text-red-500">*</span></label>
+        <input type="text" name="name" value="{{ old('name', $customer->name ?? '') }}" required
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        @error('name') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
+    </div>
+
+    <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1">Tempat Lahir</label>
+        <input type="text" name="birth_place" value="{{ old('birth_place', $customer->birth_place ?? '') }}"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+    </div>
+
+    <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1">Tanggal Lahir</label>
+        <input type="date" name="birth_date"
+            value="{{ old('birth_date', isset($customer) && $customer->birth_date ? $customer->birth_date->format('Y-m-d') : '') }}"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+    </div>
+
+    <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1">Jenis Kelamin</label>
+        <select name="gender"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">- Pilih -</option>
+            <option value="male" @selected(old('gender', $customer->gender ?? '') === 'male')>Laki-laki</option>
+            <option value="female" @selected(old('gender', $customer->gender ?? '') === 'female')>Perempuan</option>
+        </select>
+    </div>
+
+    <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1">Status Pernikahan</label>
+        <select name="marital_status"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">- Pilih -</option>
+            @foreach (['single' => 'Belum Menikah', 'married' => 'Menikah', 'divorced' => 'Cerai', 'widowed' => 'Janda/Duda'] as $value => $label)
+                <option value="{{ $value }}" @selected(old('marital_status', $customer->marital_status ?? '') === $value)>{{ $label }}</option>
+            @endforeach
+        </select>
+    </div>
+
+    <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1">No. HP <span class="text-red-500">*</span></label>
+        <input type="text" name="phone" value="{{ old('phone', $customer->phone ?? '') }}" required
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        @error('phone') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
+    </div>
+
+    <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1">Email</label>
+        <input type="email" name="email" value="{{ old('email', $customer->email ?? '') }}"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+    </div>
+
+    <div class="md:col-span-2">
+        <label class="block text-sm font-medium text-slate-700 mb-1">Alamat</label>
+        <textarea name="address" rows="2"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">{{ old('address', $customer->address ?? '') }}</textarea>
+    </div>
+
+    <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1">Pekerjaan</label>
+        <input type="text" name="occupation" value="{{ old('occupation', $customer->occupation ?? '') }}"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+    </div>
+
+    <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1">Penghasilan / bulan</label>
+        <input type="number" step="0.01" name="income" value="{{ old('income', $customer->income ?? '') }}"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+    </div>
+
+    <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1">Nama Perusahaan</label>
+        <input type="text" name="company_name" value="{{ old('company_name', $customer->company_name ?? '') }}"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+    </div>
+
+    <div class="md:col-span-2">
+        <label class="block text-sm font-medium text-slate-700 mb-1">Alamat Perusahaan</label>
+        <textarea name="company_address" rows="2"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">{{ old('company_address', $customer->company_address ?? '') }}</textarea>
+    </div>
+</div>
+
+<div class="mt-6 flex items-center gap-3">
+    <button type="submit"
+        class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg px-5 py-2.5 transition">
+        Simpan
+    </button>
+    <a href="{{ route('customers.index') }}" class="text-sm text-slate-500 hover:text-slate-700">Batal</a>
+</div>

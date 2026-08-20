@@ -37,4 +37,19 @@ class Customer extends Model
     {
         return $this->hasMany(Order::class);
     }
+
+    /**
+     * Generate nomor customer berikutnya, format: CUST0001, CUST0002, dst.
+     */
+    public static function generateCustomerNumber(): string
+    {
+        $next = static::withTrashed()->count() + 1;
+
+        do {
+            $number = 'CUST'.str_pad((string) $next, 4, '0', STR_PAD_LEFT);
+            $next++;
+        } while (static::withTrashed()->where('customer_number', $number)->exists());
+
+        return $number;
+    }
 }
