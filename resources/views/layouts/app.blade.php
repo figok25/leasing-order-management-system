@@ -76,6 +76,12 @@
                             Laporan
                         </a>
                     @endif
+                    @if (auth()->user()->isAdmin())
+                        <a href="{{ route('audit-logs.index') }}"
+                            class="{{ request()->routeIs('audit-logs.*') ? 'text-blue-600' : 'text-slate-500 hover:text-slate-800' }}">
+                            Log Aktivitas
+                        </a>
+                    @endif
                 </div>
             </div>
 

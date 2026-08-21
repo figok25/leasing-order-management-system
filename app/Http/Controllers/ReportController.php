@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\OrdersExport;
 use App\Models\Leasing;
 use App\Models\Order;
 use App\Models\User;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends Controller
 {
@@ -31,52 +35,20 @@ class ReportController extends Controller
         ]);
     }
 
-    public function exportCsv(Request $request): Response
+    public function exportExcel(Request $request): BinaryFileResponse
     {
         $orders = $this->filteredQuery($request)->latest('order_date')->get();
 
-        $filename = 'laporan-order-'.now()->format('Ymd-His').'.csv';
+        $filename = 'laporan-order-'.now()->format('Ymd-His').'.xlsx';
 
-        $callback = function () use ($orders) {
-            $handle = fopen('php://output', 'w');
-            // BOM supaya Excel baca UTF-8 dengan benar (karakter "—" dkk).
-            fwrite($handle, "\xEF\xBB\xBF");
-
-            fputcsv($handle, [
-                'No. Order', 'Tanggal', 'Customer', 'Kendaraan', 'Sales',
-                'Leasing Tujuan', 'Status', 'Harga', 'DP', 'Tenor (bulan)', 'Estimasi Angsuran',
-            ]);
-
-            foreach ($orders as $order) {
-                fputcsv($handle, [
-                    $order->order_number,
-                    $order->order_date->format('d/m/Y'),
-                    $order->customer->name ?? '-',
-                    $order->vehicle->full_name ?? '-',
-                    $order->sales->name ?? '-',
-                    $order->targetLeasing->name ?? '-',
-                    Order::statusLabels()[$order->status] ?? $order->status,
-                    $order->price,
-                    $order->down_payment,
-                    $order->tenor,
-                    $order->installment_estimate,
-                ]);
-            }
-
-            fclose($handle);
-        };
-
-        return response()->stream($callback, 200, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
-        ]);
+        return Excel::download(new OrdersExport($orders), $filename);
     }
 
-    public function print(Request $request): View
+    public function pdf(Request $request): StreamedResponse
     {
         $orders = $this->filteredQuery($request)->latest('order_date')->get();
 
-        return view('reports.print', [
+        $data = [
             'orders' => $orders,
             'totalValue' => $orders->sum('price'),
             'statusLabels' => Order::statusLabels(),
@@ -87,7 +59,13 @@ class ReportController extends Controller
                 'leasing' => optional(Leasing::find($request->get('target_leasing_id')))->name,
                 'status' => Order::statusLabels()[$request->get('status')] ?? null,
             ],
-        ]);
+        ];
+
+        $pdf = Pdf::loadView('reports.pdf', $data)->setPaper('a4', 'landscape');
+
+        $filename = 'laporan-order-'.now()->format('Ymd-His').'.pdf';
+
+        return $pdf->stream($filename);
     }
 
     private function filteredQuery(Request $request)

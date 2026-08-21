@@ -10,11 +10,11 @@
                 <p class="text-sm text-slate-500">Rekap order berdasarkan periode, sales, leasing, dan status.</p>
             </div>
             <div class="flex items-center gap-2">
-                <a href="{{ route('reports.orders.export-csv', request()->query()) }}"
+                <a href="{{ route('reports.orders.export', request()->query()) }}"
                     class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg px-4 py-2.5 transition">
                     Export Excel
                 </a>
-                <a href="{{ route('reports.orders.print', request()->query()) }}" target="_blank"
+                <a href="{{ route('reports.orders.pdf', request()->query()) }}" target="_blank"
                     class="bg-slate-700 hover:bg-slate-800 text-white text-sm font-medium rounded-lg px-4 py-2.5 transition">
                     Export PDF
                 </a>

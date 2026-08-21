@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
@@ -9,6 +10,8 @@ use App\Http\Controllers\LeasingController;
 use App\Http\Controllers\LeasingSubmissionController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SettingController;
+use App\Http\Controllers\UserController;
 use App\Http\Controllers\VehicleController;
 use Illuminate\Support\Facades\Route;
 
@@ -102,8 +105,24 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('reports')->name('reports.')->middleware('role:admin,supervisor')->group(function () {
         Route::get('/orders', [ReportController::class, 'index'])->name('orders');
-        Route::get('/orders/export-csv', [ReportController::class, 'exportCsv'])->name('orders.export-csv');
-        Route::get('/orders/print', [ReportController::class, 'print'])->name('orders.print');
+        Route::get('/orders/export', [ReportController::class, 'exportExcel'])->name('orders.export');
+        Route::get('/orders/pdf', [ReportController::class, 'pdf'])->name('orders.pdf');
+    });
+
+    Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index')->middleware('role:admin');
+
+    Route::middleware('role:admin')->group(function () {
+        Route::prefix('users')->name('users.')->group(function () {
+            Route::get('/', [UserController::class, 'index'])->name('index');
+            Route::get('/create', [UserController::class, 'create'])->name('create');
+            Route::post('/', [UserController::class, 'store'])->name('store');
+            Route::get('/{user}/edit', [UserController::class, 'edit'])->name('edit');
+            Route::put('/{user}', [UserController::class, 'update'])->name('update');
+            Route::delete('/{user}', [UserController::class, 'destroy'])->name('destroy');
+        });
+
+        Route::get('/settings', [SettingController::class, 'edit'])->name('settings.edit');
+        Route::put('/settings', [SettingController::class, 'update'])->name('settings.update');
     });
 
     // Contoh pembatasan role — tinggal dipakai lagi di route-route modul berikutnya:
