@@ -33,4 +33,16 @@ class LeasingSubmission extends Model
     {
         return $this->belongsTo(Leasing::class);
     }
+
+    public static function statusLabels(): array
+    {
+        return [
+            'draft' => 'Draft',
+            'submitted' => 'Diajukan',
+            'survey' => 'Survey',
+            'pending' => 'Pending',
+            'approved' => 'Approve',
+            'rejected' => 'Reject',
+        ];
+    }
 }

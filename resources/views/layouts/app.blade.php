@@ -70,8 +70,11 @@
                         class="{{ request()->routeIs('leasings.*') ? 'text-blue-600' : 'text-slate-500 hover:text-slate-800' }}">
                         Leasing
                     </a>
-                    @if (auth()->user()->isAdmin())
-                        <a href="#" class="text-slate-500 hover:text-slate-800">Laporan</a>
+                    @if (in_array(auth()->user()->role, ['admin', 'supervisor']))
+                        <a href="{{ route('reports.orders') }}"
+                            class="{{ request()->routeIs('reports.*') ? 'text-blue-600' : 'text-slate-500 hover:text-slate-800' }}">
+                            Laporan
+                        </a>
                     @endif
                 </div>
             </div>

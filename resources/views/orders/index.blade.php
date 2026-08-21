@@ -60,7 +60,9 @@
                     <tbody>
                         @foreach ($orders as $order)
                             <tr class="border-b border-slate-50 last:border-0">
-                                <td class="px-5 py-3 font-medium text-blue-600">{{ $order->order_number }}</td>
+                                <td class="px-5 py-3 font-medium text-blue-600">
+                                    <a href="{{ route('orders.show', $order) }}" class="hover:underline">{{ $order->order_number }}</a>
+                                </td>
                                 <td class="px-5 py-3 text-slate-600">{{ $order->order_date->format('d/m/Y') }}</td>
                                 <td class="px-5 py-3 text-slate-700">{{ $order->customer->name ?? '-' }}</td>
                                 <td class="px-5 py-3 text-slate-600">{{ $order->vehicle->full_name ?? '-' }}</td>
@@ -75,6 +77,7 @@
                                 </td>
                                 <td class="px-5 py-3">
                                     <div class="flex items-center justify-end gap-3">
+                                        <a href="{{ route('orders.show', $order) }}" class="text-slate-500 hover:underline">Detail</a>
                                         <a href="{{ route('orders.edit', $order) }}"
                                             class="text-blue-600 hover:underline">Ubah</a>
                                         @if (auth()->user()->isAdmin())

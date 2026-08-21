@@ -3,8 +3,12 @@
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\FollowUpController;
 use App\Http\Controllers\LeasingController;
+use App\Http\Controllers\LeasingSubmissionController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\VehicleController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,11 +26,41 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [OrderController::class, 'index'])->name('index');
         Route::get('/create', [OrderController::class, 'create'])->name('create');
         Route::post('/', [OrderController::class, 'store'])->name('store');
+        Route::get('/{order}', [OrderController::class, 'show'])->name('show');
         Route::get('/{order}/edit', [OrderController::class, 'edit'])->name('edit');
         Route::put('/{order}', [OrderController::class, 'update'])->name('update');
+        Route::post('/{order}/documents', [DocumentController::class, 'store'])->name('documents.store');
+        Route::post('/{order}/leasing-submissions', [LeasingSubmissionController::class, 'store'])->name('leasing-submissions.store');
+        Route::post('/{order}/follow-ups', [FollowUpController::class, 'store'])->name('follow-ups.store');
 
         Route::middleware('role:admin')->group(function () {
             Route::delete('/{order}', [OrderController::class, 'destroy'])->name('destroy');
+        });
+    });
+
+    Route::prefix('documents')->name('documents.')->group(function () {
+        Route::middleware('role:admin,supervisor')->group(function () {
+            Route::patch('/{document}/status', [DocumentController::class, 'updateStatus'])->name('update-status');
+        });
+
+        Route::middleware('role:admin')->group(function () {
+            Route::delete('/{document}', [DocumentController::class, 'destroy'])->name('destroy');
+        });
+    });
+
+    Route::prefix('leasing-submissions')->name('leasing-submissions.')->group(function () {
+        Route::patch('/{leasingSubmission}/status', [LeasingSubmissionController::class, 'updateStatus'])->name('update-status');
+
+        Route::middleware('role:admin')->group(function () {
+            Route::delete('/{leasingSubmission}', [LeasingSubmissionController::class, 'destroy'])->name('destroy');
+        });
+    });
+
+    Route::prefix('follow-ups')->name('follow-ups.')->group(function () {
+        Route::patch('/{followUp}/toggle', [FollowUpController::class, 'toggle'])->name('toggle');
+
+        Route::middleware('role:admin')->group(function () {
+            Route::delete('/{followUp}', [FollowUpController::class, 'destroy'])->name('destroy');
         });
     });
 
@@ -64,6 +98,12 @@ Route::middleware('auth')->group(function () {
         Route::middleware('role:admin')->group(function () {
             Route::delete('/{leasing}', [LeasingController::class, 'destroy'])->name('destroy');
         });
+    });
+
+    Route::prefix('reports')->name('reports.')->middleware('role:admin,supervisor')->group(function () {
+        Route::get('/orders', [ReportController::class, 'index'])->name('orders');
+        Route::get('/orders/export-csv', [ReportController::class, 'exportCsv'])->name('orders.export-csv');
+        Route::get('/orders/print', [ReportController::class, 'print'])->name('orders.print');
     });
 
     // Contoh pembatasan role — tinggal dipakai lagi di route-route modul berikutnya:

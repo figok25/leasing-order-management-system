@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\DocumentController;
 use App\Models\Customer;
 use App\Models\Leasing;
+use App\Models\LeasingSubmission;
 use App\Models\Order;
 use App\Models\User;
 use App\Models\Vehicle;
@@ -38,6 +40,33 @@ class OrderController extends Controller
     public function create(): View
     {
         return view('orders.create', $this->formData());
+    }
+
+    public function show(Order $order): View
+    {
+        $order->load([
+            'customer',
+            'vehicle',
+            'sales',
+            'targetLeasing',
+            'documents.uploader',
+            'timelines.user',
+            'leasingSubmissions.leasing',
+            'followUps' => fn ($query) => $query->with('user')->orderByRaw("status = 'done'")->orderBy('next_follow_up_date'),
+        ]);
+
+        $availableLeasings = Leasing::where('is_active', true)
+            ->whereNotIn('id', $order->leasingSubmissions->pluck('leasing_id'))
+            ->orderBy('name')
+            ->get();
+
+        return view('orders.show', [
+            'order' => $order,
+            'statusLabels' => Order::statusLabels(),
+            'documentTypeLabels' => DocumentController::typeLabels(),
+            'submissionStatusLabels' => LeasingSubmission::statusLabels(),
+            'availableLeasings' => $availableLeasings,
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
