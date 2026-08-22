@@ -60,6 +60,12 @@ class UserController extends Controller
 
     public function update(Request $request, User $user): RedirectResponse
     {
+        // Password kosong (string kosong dari form) harus dianggap null supaya aturan
+        // 'nullable' benar-benar melewatinya, bukan divalidasi sebagai password baru.
+        if (! $request->filled('password')) {
+            $request->merge(['password' => null]);
+        }
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email,'.$user->id],
