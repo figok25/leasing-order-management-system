@@ -3,7 +3,7 @@
 @section('title', 'Tambah Customer')
 
 @section('content')
-    <div class="px-6 py-8 max-w-3xl">
+    <div class="px-4 sm:px-6 py-8 max-w-5xl">
         <div class="mb-6">
             <h1 class="text-lg font-semibold text-slate-800">Tambah Customer</h1>
             <p class="text-sm text-slate-500">Nomor customer akan dibuat otomatis.</p>

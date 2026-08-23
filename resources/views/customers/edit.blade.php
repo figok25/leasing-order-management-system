@@ -3,7 +3,7 @@
 @section('title', 'Ubah Customer')
 
 @section('content')
-    <div class="px-6 py-8 max-w-3xl">
+    <div class="px-4 sm:px-6 py-8 max-w-5xl">
         <div class="mb-6">
             <h1 class="text-lg font-semibold text-slate-800">Ubah Customer</h1>
             <p class="text-sm text-slate-500">{{ $customer->customer_number }}</p>
