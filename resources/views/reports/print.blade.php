@@ -18,7 +18,7 @@
         .badge { font-size: 10px; padding: 2px 6px; border-radius: 999px; background: #f1f5f9; }
         .print-bar { margin-bottom: 20px; }
         .print-bar button {
-            background: #2563eb; color: #fff; border: none; padding: 8px 16px;
+            background: #285c87; color: #fff; border: none; padding: 8px 16px;
             border-radius: 6px; font-size: 13px; cursor: pointer;
         }
         @media print {

@@ -5,7 +5,95 @@
 @source '../**/*.blade.php';
 @source '../**/*.js';
 
+/*
+ * ============================================================================
+ * LOMS Brand Theme
+ * ----------------------------------------------------------------------------
+ * Identitas visual dealer: "harbor navy" (kepercayaan, finance) + "gold"
+ * (aksen premium, warna khas dokumen leasing/kontrak). Skala warna Tailwind
+ * bawaan (blue, slate, amber, emerald, red, violet) di-override di sini
+ * supaya SELURUH halaman yang sudah pakai class seperti bg-blue-600,
+ * text-slate-700, dsb otomatis ikut berubah tanpa perlu edit tiap file blade.
+ * ============================================================================
+ */
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
+        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+
+    /* Brand navy — menggantikan blue-*. Dipakai untuk link, tombol utama,
+       state aktif sidebar, dan ring fokus form. */
+    --color-blue-50: #eff4f8;
+    --color-blue-100: #dce7f0;
+    --color-blue-200: #b7cfe3;
+    --color-blue-300: #8cb0ce;
+    --color-blue-400: #5c8ab0;
+    --color-blue-500: #3b72a0;
+    --color-blue-600: #285c87;
+    --color-blue-700: #1e4869;
+    --color-blue-800: #17364e;
+    --color-blue-900: #112738;
+    --color-blue-950: #0a1a26;
+
+    /* Warm stone — menggantikan slate-*. Latar & teks netral bernuansa kertas
+       dokumen, bukan abu-abu dingin generik. */
+    --color-slate-50: #f7f6f3;
+    --color-slate-100: #efece4;
+    --color-slate-200: #e1ddd0;
+    --color-slate-300: #cbc4af;
+    --color-slate-400: #a29a83;
+    --color-slate-500: #7d7361;
+    --color-slate-600: #5f5749;
+    --color-slate-700: #48423a;
+    --color-slate-800: #332f29;
+    --color-slate-900: #211e1a;
+    --color-slate-950: #171512;
+
+    /* Gold/amber — aksen sinyal khas LOMS: notifikasi, status pending/survey,
+       elemen highlight. */
+    --color-amber-50: #fbf3e2;
+    --color-amber-100: #f6e4bc;
+    --color-amber-200: #eaca80;
+    --color-amber-300: #dbac52;
+    --color-amber-400: #c99236;
+    --color-amber-500: #b27d26;
+    --color-amber-600: #93661d;
+    --color-amber-700: #714e16;
+    --color-amber-800: #533a11;
+    --color-amber-900: #38280c;
+
+    /* Forest green — status approve/sukses. */
+    --color-emerald-50: #eaf4ec;
+    --color-emerald-100: #cfe7d5;
+    --color-emerald-200: #a0d0ac;
+    --color-emerald-300: #6fb57f;
+    --color-emerald-400: #479a5a;
+    --color-emerald-500: #2f7f44;
+    --color-emerald-600: #226534;
+    --color-emerald-700: #1a4e28;
+    --color-emerald-800: #143c1f;
+    --color-emerald-900: #0f2c17;
+
+    /* Brick red — status reject/error. */
+    --color-red-50: #fbeeea;
+    --color-red-100: #f5d8cd;
+    --color-red-200: #e8af9b;
+    --color-red-300: #d8886a;
+    --color-red-400: #c6633f;
+    --color-red-500: #b14a28;
+    --color-red-600: #96391e;
+    --color-red-700: #742c17;
+    --color-red-800: #542011;
+    --color-red-900: #38160c;
+
+    /* Plum — aksen approve pada kartu statistik. */
+    --color-violet-50: #f4eef6;
+    --color-violet-100: #e4d6e9;
+    --color-violet-200: #c9aed2;
+    --color-violet-300: #ab84b9;
+    --color-violet-400: #8e5fa0;
+    --color-violet-500: #744c87;
+    --color-violet-600: #5d3d6e;
+    --color-violet-700: #482f55;
+    --color-violet-800: #33223d;
+    --color-violet-900: #22182a;
 }

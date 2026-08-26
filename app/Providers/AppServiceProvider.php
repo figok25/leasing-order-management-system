@@ -37,6 +37,7 @@ class AppServiceProvider extends ServiceProvider
         // di-pass manual dari tiap controller.
         View::composer('layouts.app', function ($view) {
             $view->with('appSetting', Setting::current());
+            $view->with('pendingOrdersCount', Order::where('status', 'pending')->count());
         });
     }
 }

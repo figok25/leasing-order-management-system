@@ -73,7 +73,9 @@
             <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm p-5">
                 <p class="text-sm font-semibold text-slate-700 mb-4">Grafik Order Periode</p>
                 @if ($periodChart->sum('order') > 0)
-                    <canvas id="chartPeriod" height="110"></canvas>
+                    <div class="h-[260px]">
+                        <canvas id="chartPeriod"></canvas>
+                    </div>
                 @else
                     <div class="h-[220px] flex items-center justify-center text-slate-400 text-sm text-center px-4">
                         Belum ada order tercatat.<br>Grafik akan muncul setelah order pertama dibuat.
@@ -84,7 +86,9 @@
             <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
                 <p class="text-sm font-semibold text-slate-700 mb-4">Status Pengajuan</p>
                 @if ($statusDonut->isNotEmpty())
-                    <canvas id="chartStatusDonut" height="150"></canvas>
+                    <div class="h-[190px]">
+                        <canvas id="chartStatusDonut"></canvas>
+                    </div>
                     <div class="mt-4 space-y-2">
                         @foreach ($statusDonut as $slice)
                             <div class="flex items-center justify-between text-xs">
@@ -214,22 +218,24 @@
                         {
                             label: 'Order',
                             data: @json($periodChart->pluck('order')),
-                            borderColor: '#3b82f6',
-                            backgroundColor: 'rgba(59,130,246,0.08)',
+                            borderColor: '#285c87',
+                            backgroundColor: 'rgba(40,92,135,0.10)',
                             fill: true,
                             tension: 0.35,
                         },
                         {
                             label: 'Approve',
                             data: @json($periodChart->pluck('approve')),
-                            borderColor: '#10b981',
-                            backgroundColor: 'rgba(16,185,129,0.08)',
+                            borderColor: '#b27d26',
+                            backgroundColor: 'rgba(178,125,38,0.12)',
                             fill: true,
                             tension: 0.35,
                         },
                     ],
                 },
                 options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
                     plugins: { legend: { position: 'top', align: 'end', labels: { boxWidth: 10, usePointStyle: true } } },
                     scales: {
                         x: { grid: { display: false } },
@@ -251,6 +257,8 @@
                     }],
                 },
                 options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
                     cutout: '68%',
                     plugins: { legend: { display: false } },
                 },

@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             SettingSeeder::class,
             CustomerSeeder::class,
             VehicleSeeder::class,
+            OrderDummySeeder::class,
         ]);
     }
 }

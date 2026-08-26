@@ -11,16 +11,18 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
+    // Palet status selaras dengan brand LOMS: navy (proses), gold (menunggu),
+    // plum (survey), forest green (approve), brick red (reject), stone (netral).
     private const STATUS_COLORS = [
-        'draft' => '#94a3b8',
-        'incomplete_documents' => '#f59e0b',
-        'ready_to_submit' => '#f59e0b',
-        'submitted' => '#3b82f6',
-        'survey' => '#6366f1',
-        'pending' => '#f59e0b',
-        'approved' => '#10b981',
-        'rejected' => '#ef4444',
-        'cancelled' => '#94a3b8',
+        'draft' => '#a29a83',
+        'incomplete_documents' => '#b27d26',
+        'ready_to_submit' => '#b27d26',
+        'submitted' => '#285c87',
+        'survey' => '#5d3d6e',
+        'pending' => '#b27d26',
+        'approved' => '#226534',
+        'rejected' => '#96391e',
+        'cancelled' => '#a29a83',
     ];
 
     public function index(): View
