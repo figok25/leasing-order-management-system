@@ -31,7 +31,7 @@ class LeasingSubmission extends Model
 
     public function leasing(): BelongsTo
     {
-        return $this->belongsTo(Leasing::class);
+        return $this->belongsTo(Leasing::class)->withTrashed();
     }
 
     public static function statusLabels(): array

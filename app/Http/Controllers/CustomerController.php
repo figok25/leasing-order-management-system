@@ -78,7 +78,7 @@ class CustomerController extends Controller
             'marital_status' => ['nullable', 'in:single,married,divorced,widowed'],
             'occupation' => ['nullable', 'string', 'max:255'],
             'company_name' => ['nullable', 'string', 'max:255'],
-            'income' => ['nullable', 'numeric', 'min:0'],
+            'income' => ['nullable', 'numeric', 'min:0', 'max:9999999999999'],
             'company_address' => ['nullable', 'string'],
         ]);
     }

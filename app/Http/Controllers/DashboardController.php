@@ -56,25 +56,20 @@ class DashboardController extends Controller
         });
 
         // Grafik order periode: total order vs approve, 6 bulan terakhir.
-        $months = collect(range(5, 0))->map(fn ($i) => [
-            'key' => now()->subMonths($i)->format('Y-m'),
-            'label' => now()->subMonths($i)->translatedFormat('M'),
-        ]);
+        // Satu query agregat per bulan (portabel di MySQL/PostgreSQL/SQLite, tanpa DATE_FORMAT).
+        $periodChart = collect(range(5, 0))->map(function ($i) {
+            $start = now()->startOfMonth()->subMonths($i);
+            $row = Order::query()
+                ->whereBetween('order_date', [$start->toDateString(), $start->copy()->endOfMonth()->toDateString()])
+                ->selectRaw("count(*) as total, sum(case when status = 'approved' then 1 else 0 end) as approved")
+                ->first();
 
-        $monthlyOrders = Order::selectRaw("DATE_FORMAT(order_date, '%Y-%m') as ym, count(*) as total")
-            ->where('order_date', '>=', now()->subMonths(5)->startOfMonth())
-            ->groupBy('ym')->pluck('total', 'ym');
-
-        $monthlyApproved = Order::selectRaw("DATE_FORMAT(order_date, '%Y-%m') as ym, count(*) as total")
-            ->where('status', 'approved')
-            ->where('order_date', '>=', now()->subMonths(5)->startOfMonth())
-            ->groupBy('ym')->pluck('total', 'ym');
-
-        $periodChart = $months->map(fn ($m) => [
-            'label' => $m['label'],
-            'order' => (int) ($monthlyOrders[$m['key']] ?? 0),
-            'approve' => (int) ($monthlyApproved[$m['key']] ?? 0),
-        ])->values();
+            return [
+                'label' => $start->translatedFormat('M'),
+                'order' => (int) ($row->total ?? 0),
+                'approve' => (int) ($row->approved ?? 0),
+            ];
+        })->values();
 
         // Donut status pengajuan: hanya status yang benar-benar ada datanya.
         $statusCounts = Order::select('status', DB::raw('count(*) as total'))

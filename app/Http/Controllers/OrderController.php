@@ -89,11 +89,15 @@ class OrderController extends Controller
 
     public function edit(Order $order): View
     {
+        $this->ensureCanModify($order);
+
         return view('orders.edit', $this->formData($order) + ['order' => $order]);
     }
 
     public function update(Request $request, Order $order): RedirectResponse
     {
+        $this->ensureCanModify($order);
+
         $data = $this->validateData($request, includeStatus: true);
         $statusChanged = $data['status'] !== $order->status;
 
@@ -118,6 +122,19 @@ class OrderController extends Controller
         return redirect()->route('orders.index')->with('status', 'Order berhasil dihapus.');
     }
 
+    /**
+     * Sales hanya boleh mengubah order miliknya sendiri. Tanpa ini, validateData()
+     * menimpa sales_id dengan ID pengedit sehingga order berpindah pemilik.
+     */
+    private function ensureCanModify(Order $order): void
+    {
+        $user = auth()->user();
+
+        if ($user->isSales() && (int) $order->sales_id !== (int) $user->id) {
+            abort(403, 'Anda hanya dapat mengubah order milik Anda sendiri.');
+        }
+    }
+
     private function formData(?Order $order = null): array
     {
         return [
@@ -139,10 +156,10 @@ class OrderController extends Controller
             'customer_id' => ['required', 'exists:customers,id'],
             'vehicle_id' => ['required', 'exists:vehicles,id'],
             'target_leasing_id' => ['nullable', 'exists:leasings,id'],
-            'price' => ['required', 'numeric', 'min:0'],
-            'down_payment' => ['required', 'numeric', 'min:0'],
+            'price' => ['required', 'numeric', 'min:0', 'max:9999999999999'],
+            'down_payment' => ['required', 'numeric', 'min:0', 'max:9999999999999'],
             'tenor' => ['required', 'integer', 'min:1', 'max:60'],
-            'installment_estimate' => ['nullable', 'numeric', 'min:0'],
+            'installment_estimate' => ['nullable', 'numeric', 'min:0', 'max:9999999999999'],
         ];
 
         if ($includeStatus) {

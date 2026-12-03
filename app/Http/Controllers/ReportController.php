@@ -8,10 +8,10 @@ use App\Models\Order;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends Controller
 {
@@ -44,7 +44,7 @@ class ReportController extends Controller
         return Excel::download(new OrdersExport($orders), $filename);
     }
 
-    public function pdf(Request $request): StreamedResponse
+    public function pdf(Request $request): Response
     {
         $orders = $this->filteredQuery($request)->latest('order_date')->get();
 
@@ -70,6 +70,15 @@ class ReportController extends Controller
 
     private function filteredQuery(Request $request)
     {
+        // Validasi filter dulu: tanggal/ID yang rusak harus jadi pesan validasi, bukan HTTP 500.
+        $request->validate([
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+            'sales_id' => ['nullable', 'integer'],
+            'target_leasing_id' => ['nullable', 'integer'],
+            'status' => ['nullable', 'in:'.implode(',', array_keys(Order::statusLabels()))],
+        ]);
+
         return Order::query()
             ->with(['customer', 'vehicle', 'sales', 'targetLeasing'])
             ->when($request->filled('date_from'), fn ($q) => $q->whereDate('order_date', '>=', $request->date('date_from')))

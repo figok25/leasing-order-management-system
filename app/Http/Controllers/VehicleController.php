@@ -66,8 +66,8 @@ class VehicleController extends Controller
             'model' => ['required', 'string', 'max:255'],
             'year' => ['required', 'integer', 'min:1990', 'max:'.(date('Y') + 1)],
             'color' => ['nullable', 'string', 'max:100'],
-            'otr_price' => ['required', 'numeric', 'min:0'],
-            'selling_price' => ['required', 'numeric', 'min:0'],
+            'otr_price' => ['required', 'numeric', 'min:0', 'max:9999999999999'],
+            'selling_price' => ['required', 'numeric', 'min:0', 'max:9999999999999'],
             'status' => ['required', 'in:available,reserved,sold'],
         ]);
     }

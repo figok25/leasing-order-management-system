@@ -36,7 +36,7 @@ class Order extends Model
 
     public function sales(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'sales_id');
+        return $this->belongsTo(User::class, 'sales_id')->withTrashed();
     }
 
     public function customer(): BelongsTo
@@ -51,7 +51,7 @@ class Order extends Model
 
     public function targetLeasing(): BelongsTo
     {
-        return $this->belongsTo(Leasing::class, 'target_leasing_id');
+        return $this->belongsTo(Leasing::class, 'target_leasing_id')->withTrashed();
     }
 
     public function documents(): HasMany
