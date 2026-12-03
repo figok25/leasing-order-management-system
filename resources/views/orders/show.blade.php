@@ -162,7 +162,7 @@
                                             </td>
                                             <td class="px-5 py-3">
                                                 <div class="flex items-center justify-end gap-2 flex-wrap">
-                                                    <a href="{{ Storage::url($document->file_path) }}" target="_blank"
+                                                    <a href="{{ route('documents.file', $document) }}" target="_blank"
                                                         class="text-blue-600 hover:underline text-xs">Lihat</a>
 
                                                     @if (in_array(auth()->user()->role, ['admin', 'supervisor']) && $document->status === 'pending')

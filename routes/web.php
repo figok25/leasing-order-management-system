@@ -49,6 +49,8 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::prefix('documents')->name('documents.')->group(function () {
+        Route::get('/{document}/file', [DocumentController::class, 'file'])->name('file');
+
         Route::middleware('role:admin,supervisor')->group(function () {
             Route::patch('/{document}/status', [DocumentController::class, 'updateStatus'])->name('update-status');
         });
@@ -83,6 +85,7 @@ Route::middleware('auth')->group(function () {
 
         Route::middleware('role:admin')->group(function () {
             Route::delete('/{customer}', [CustomerController::class, 'destroy'])->name('destroy');
+            Route::patch('/{id}/restore', [CustomerController::class, 'restore'])->name('restore')->whereNumber('id');
         });
     });
 
@@ -95,6 +98,7 @@ Route::middleware('auth')->group(function () {
 
         Route::middleware('role:admin')->group(function () {
             Route::delete('/{vehicle}', [VehicleController::class, 'destroy'])->name('destroy');
+            Route::patch('/{id}/restore', [VehicleController::class, 'restore'])->name('restore')->whereNumber('id');
         });
     });
 
@@ -107,6 +111,7 @@ Route::middleware('auth')->group(function () {
 
         Route::middleware('role:admin')->group(function () {
             Route::delete('/{leasing}', [LeasingController::class, 'destroy'])->name('destroy');
+            Route::patch('/{id}/restore', [LeasingController::class, 'restore'])->name('restore')->whereNumber('id');
         });
     });
 
@@ -126,6 +131,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/{user}/edit', [UserController::class, 'edit'])->name('edit');
             Route::put('/{user}', [UserController::class, 'update'])->name('update');
             Route::delete('/{user}', [UserController::class, 'destroy'])->name('destroy');
+            Route::patch('/{id}/restore', [UserController::class, 'restore'])->name('restore')->whereNumber('id');
         });
 
         Route::get('/settings', [SettingController::class, 'edit'])->name('settings.edit');

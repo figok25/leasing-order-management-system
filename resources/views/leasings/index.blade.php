@@ -21,7 +21,12 @@
             </div>
         @endif
 
+        @include('partials.trash-tabs', ['route' => 'leasings.index', 'trashed' => $trashed])
+
         <form method="GET" class="mb-4">
+            @if ($trashed)
+                <input type="hidden" name="trashed" value="1">
+            @endif
             <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari nama, kode, atau PIC..."
                 class="w-full max-w-md rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
         </form>
@@ -68,6 +73,13 @@
                                 </td>
                                 <td class="px-5 py-3">
                                     <div class="flex items-center justify-end gap-3">
+                                        @if ($trashed)
+                                            <form method="POST" action="{{ route('leasings.restore', $leasing->id) }}">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button type="submit" class="text-emerald-600 hover:underline">Pulihkan</button>
+                                            </form>
+                                        @else
                                         <a href="{{ route('leasings.edit', $leasing) }}"
                                             class="text-blue-600 hover:underline">Ubah</a>
                                         @if (auth()->user()->isAdmin())
@@ -77,6 +89,7 @@
                                                 @method('DELETE')
                                                 <button type="submit" class="text-red-600 hover:underline">Hapus</button>
                                             </form>
+                                        @endif
                                         @endif
                                     </div>
                                 </td>

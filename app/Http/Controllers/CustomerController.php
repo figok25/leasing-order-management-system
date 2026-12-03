@@ -9,9 +9,16 @@ use Illuminate\View\View;
 
 class CustomerController extends Controller
 {
+    private const UNIQUE_MESSAGES = [
+        'nik.unique' => 'NIK sudah dipakai. Bisa jadi oleh data yang sudah dihapus: buka tab "Dihapus" untuk memulihkannya.',
+    ];
+
     public function index(Request $request): View
     {
+        $trashed = $request->boolean('trashed');
+
         $customers = Customer::query()
+            ->when($trashed, fn ($query) => $query->onlyTrashed())
             ->when($request->filled('q'), function ($query) use ($request) {
                 $keyword = $request->string('q');
                 $query->where(function ($q) use ($keyword) {
@@ -25,7 +32,7 @@ class CustomerController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('customers.index', compact('customers'));
+        return view('customers.index', compact('customers', 'trashed'));
     }
 
     public function create(): View
@@ -80,6 +87,18 @@ class CustomerController extends Controller
             'company_name' => ['nullable', 'string', 'max:255'],
             'income' => ['nullable', 'numeric', 'min:0', 'max:9999999999999'],
             'company_address' => ['nullable', 'string'],
-        ]);
+        ], self::UNIQUE_MESSAGES);
+    }
+
+    /**
+     * Memulihkan data yang sudah dihapus (soft delete). Aman dari bentrok: nilai unik
+     * milik data terhapus tetap terkunci di database, jadi tidak mungkin sudah dipakai data lain.
+     */
+    public function restore(int $id): RedirectResponse
+    {
+        $customer = Customer::onlyTrashed()->findOrFail($id);
+        $customer->restore();
+
+        return redirect()->route('customers.index', ['trashed' => 1])->with('status', 'Customer berhasil dipulihkan.');
     }
 }

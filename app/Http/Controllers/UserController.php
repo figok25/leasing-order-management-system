@@ -11,9 +11,16 @@ use Illuminate\View\View;
 
 class UserController extends Controller
 {
+    private const UNIQUE_MESSAGES = [
+        'email.unique' => 'Email sudah dipakai. Bisa jadi oleh data yang sudah dihapus: buka tab "Dihapus" untuk memulihkannya.',
+    ];
+
     public function index(Request $request): View
     {
+        $trashed = $request->boolean('trashed');
+
         $users = User::query()
+            ->when($trashed, fn ($query) => $query->onlyTrashed())
             ->when($request->filled('q'), function ($query) use ($request) {
                 $keyword = $request->string('q');
                 $query->where(function ($q) use ($keyword) {
@@ -26,7 +33,7 @@ class UserController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('users.index', compact('users'));
+        return view('users.index', compact('users', 'trashed'));
     }
 
     public function create(): View
@@ -42,7 +49,7 @@ class UserController extends Controller
             'role' => ['required', 'in:admin,sales,supervisor'],
             'phone' => ['nullable', 'string', 'max:30'],
             'password' => ['required', Password::min(6)],
-        ]);
+        ], self::UNIQUE_MESSAGES);
 
         $data['password'] = Hash::make($data['password']);
         $data['is_active'] = $request->boolean('is_active', true);
@@ -72,7 +79,7 @@ class UserController extends Controller
             'role' => ['required', 'in:admin,sales,supervisor'],
             'phone' => ['nullable', 'string', 'max:30'],
             'password' => ['nullable', Password::min(6)],
-        ]);
+        ], self::UNIQUE_MESSAGES);
 
         if (! empty($data['password'])) {
             $data['password'] = Hash::make($data['password']);
@@ -102,5 +109,17 @@ class UserController extends Controller
         $user->delete();
 
         return redirect()->route('users.index')->with('status', 'User berhasil dihapus.');
+    }
+
+    /**
+     * Memulihkan data yang sudah dihapus (soft delete). Aman dari bentrok: nilai unik
+     * milik data terhapus tetap terkunci di database, jadi tidak mungkin sudah dipakai data lain.
+     */
+    public function restore(int $id): RedirectResponse
+    {
+        $user = User::onlyTrashed()->findOrFail($id);
+        $user->restore();
+
+        return redirect()->route('users.index', ['trashed' => 1])->with('status', 'User berhasil dipulihkan.');
     }
 }

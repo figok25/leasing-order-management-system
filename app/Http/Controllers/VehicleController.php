@@ -11,7 +11,10 @@ class VehicleController extends Controller
 {
     public function index(Request $request): View
     {
+        $trashed = $request->boolean('trashed');
+
         $vehicles = Vehicle::query()
+            ->when($trashed, fn ($query) => $query->onlyTrashed())
             ->when($request->filled('q'), function ($query) use ($request) {
                 $keyword = $request->string('q');
                 $query->where(function ($q) use ($keyword) {
@@ -25,7 +28,7 @@ class VehicleController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('vehicles.index', compact('vehicles'));
+        return view('vehicles.index', compact('vehicles', 'trashed'));
     }
 
     public function create(): View
@@ -70,5 +73,17 @@ class VehicleController extends Controller
             'selling_price' => ['required', 'numeric', 'min:0', 'max:9999999999999'],
             'status' => ['required', 'in:available,reserved,sold'],
         ]);
+    }
+
+    /**
+     * Memulihkan data yang sudah dihapus (soft delete). Aman dari bentrok: nilai unik
+     * milik data terhapus tetap terkunci di database, jadi tidak mungkin sudah dipakai data lain.
+     */
+    public function restore(int $id): RedirectResponse
+    {
+        $vehicle = Vehicle::onlyTrashed()->findOrFail($id);
+        $vehicle->restore();
+
+        return redirect()->route('vehicles.index', ['trashed' => 1])->with('status', 'Kendaraan berhasil dipulihkan.');
     }
 }

@@ -132,11 +132,13 @@ class AccessSecurityTest extends TestCase
         ])->assertSessionHasNoErrors();
         $path = $order->documents()->first()->file_path;
         Storage::disk('public')->assertMissing($path);
+        Storage::disk('local')->assertExists($path);
     }
 
     public function test_document_upload_rejects_dangerous_and_oversized_files(): void
     {
         Storage::fake('public');
+        Storage::fake('local');
         $sales = $this->makeUser('sales');
         $order = $this->makeOrder($sales);
         $this->actingAs($sales)->post("/orders/{$order->id}/documents", [
@@ -226,14 +228,16 @@ class AccessSecurityTest extends TestCase
         $this->actingAs($admin)->post('/customers', $payload)->assertSessionHasErrors('nik');
     }
 
-    /** EXPECTED: NIK customer yang sudah dihapus (soft delete) tidak memblokir selamanya tanpa jalur restore. */
-    public function test_deleted_customer_nik_is_not_permanently_locked(): void
+    /** Keputusan Batch 3: NIK data terhapus tetap terkunci, tetapi ada petunjuk dan jalur pulihkan. */
+    public function test_deleted_customer_nik_is_blocked_with_hint_and_can_be_restored(): void
     {
         $admin = $this->makeUser('admin');
         $c = $this->makeCustomer();
         $nik = $c->nik;
         $this->actingAs($admin)->delete("/customers/{$c->id}");
         $this->actingAs($admin)->post('/customers', ['nik' => $nik, 'name' => 'Baru', 'phone' => '0812'])
-            ->assertSessionHasNoErrors();
+            ->assertSessionHasErrors(['nik' => 'NIK sudah dipakai. Bisa jadi oleh data yang sudah dihapus: buka tab "Dihapus" untuk memulihkannya.']);
+        $this->actingAs($admin)->patch("/customers/{$c->id}/restore")->assertRedirect();
+        $this->assertNotSoftDeleted($c);
     }
 }

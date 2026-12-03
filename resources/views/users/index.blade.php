@@ -21,7 +21,12 @@
             </div>
         @endif
 
+        @include('partials.trash-tabs', ['route' => 'users.index', 'trashed' => $trashed])
+
         <form method="GET" class="mb-4 flex flex-wrap items-center gap-3">
+            @if ($trashed)
+                <input type="hidden" name="trashed" value="1">
+            @endif
             <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari nama atau email..."
                 class="w-full max-w-md rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
 
@@ -74,6 +79,13 @@
                                 </td>
                                 <td class="px-5 py-3">
                                     <div class="flex items-center justify-end gap-3">
+                                        @if ($trashed)
+                                            <form method="POST" action="{{ route('users.restore', $user->id) }}">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button type="submit" class="text-emerald-600 hover:underline">Pulihkan</button>
+                                            </form>
+                                        @else
                                         <a href="{{ route('users.edit', $user) }}" class="text-blue-600 hover:underline">Ubah</a>
                                         @if ($user->id !== auth()->id())
                                             <form method="POST" action="{{ route('users.destroy', $user) }}"
@@ -82,6 +94,7 @@
                                                 @method('DELETE')
                                                 <button type="submit" class="text-red-600 hover:underline">Hapus</button>
                                             </form>
+                                        @endif
                                         @endif
                                     </div>
                                 </td>

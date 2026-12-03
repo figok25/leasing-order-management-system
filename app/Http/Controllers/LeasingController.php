@@ -9,9 +9,16 @@ use Illuminate\View\View;
 
 class LeasingController extends Controller
 {
+    private const UNIQUE_MESSAGES = [
+        'code.unique' => 'Kode sudah dipakai. Bisa jadi oleh data yang sudah dihapus: buka tab "Dihapus" untuk memulihkannya.',
+    ];
+
     public function index(Request $request): View
     {
+        $trashed = $request->boolean('trashed');
+
         $leasings = Leasing::query()
+            ->when($trashed, fn ($query) => $query->onlyTrashed())
             ->when($request->filled('q'), function ($query) use ($request) {
                 $keyword = $request->string('q');
                 $query->where(function ($q) use ($keyword) {
@@ -24,7 +31,7 @@ class LeasingController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('leasings.index', compact('leasings'));
+        return view('leasings.index', compact('leasings', 'trashed'));
     }
 
     public function create(): View
@@ -68,10 +75,22 @@ class LeasingController extends Controller
             'email' => ['nullable', 'email', 'max:255'],
             'address' => ['nullable', 'string'],
             'notes' => ['nullable', 'string'],
-        ]);
+        ], self::UNIQUE_MESSAGES);
 
         $data['is_active'] = $request->boolean('is_active');
 
         return $data;
+    }
+
+    /**
+     * Memulihkan data yang sudah dihapus (soft delete). Aman dari bentrok: nilai unik
+     * milik data terhapus tetap terkunci di database, jadi tidak mungkin sudah dipakai data lain.
+     */
+    public function restore(int $id): RedirectResponse
+    {
+        $leasing = Leasing::onlyTrashed()->findOrFail($id);
+        $leasing->restore();
+
+        return redirect()->route('leasings.index', ['trashed' => 1])->with('status', 'Leasing berhasil dipulihkan.');
     }
 }

@@ -116,12 +116,14 @@ class DataIntegrityTest extends TestCase
     public function test_deleting_document_removes_file_and_row(): void
     {
         \Storage::fake('public');
+        \Storage::fake('local');
         $admin = $this->makeUser('admin');
         $o = $this->makeOrder($admin);
         $this->actingAs($admin)->post("/orders/{$o->id}/documents", ['type' => 'ktp', 'file' => UploadedFile::fake()->image('k.jpg')]);
         $d = $o->documents()->first();
-        \Storage::disk('public')->assertExists($d->file_path);
+        \Storage::disk('local')->assertExists($d->file_path);
         $this->actingAs($admin)->delete("/documents/{$d->id}");
+        \Storage::disk('local')->assertMissing($d->file_path);
         \Storage::disk('public')->assertMissing($d->file_path);
         $this->assertSame(0, $o->documents()->count());
     }
