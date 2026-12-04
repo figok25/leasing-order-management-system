@@ -3,7 +3,10 @@
 namespace App\Providers;
 
 use App\Models\Customer;
+use App\Models\Document;
+use App\Models\FollowUp;
 use App\Models\Leasing;
+use App\Models\LeasingSubmission;
 use App\Models\Order;
 use App\Models\Setting;
 use App\Models\User;
@@ -32,6 +35,10 @@ class AppServiceProvider extends ServiceProvider
         Leasing::observe(AuditLogObserver::class);
         Order::observe(AuditLogObserver::class);
         User::observe(AuditLogObserver::class);
+        LeasingSubmission::observe(AuditLogObserver::class);
+        Document::observe(AuditLogObserver::class);
+        FollowUp::observe(AuditLogObserver::class);
+        Setting::observe(AuditLogObserver::class);
 
         // Data dealer (nama, logo) tersedia otomatis di layout utama tanpa perlu
         // di-pass manual dari tiap controller.

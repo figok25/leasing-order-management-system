@@ -2,18 +2,21 @@
 
 namespace Tests\Feature\Audit;
 
+use App\Models\Customer;
 use App\Models\Order;
+use App\Models\Setting;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Http\UploadedFile;
 use Tests\Support\LomsFixtures;
 use Tests\TestCase;
 
 class DataIntegrityTest extends TestCase
 {
-    use RefreshDatabase, LomsFixtures;
+    use LomsFixtures, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -70,12 +73,17 @@ class DataIntegrityTest extends TestCase
         $o = $this->makeOrder($admin);
         $l = $this->makeLeasing();
         $o->leasingSubmissions()->create(['leasing_id' => $l->id, 'status' => 'submitted']);
-        $this->expectException(\Illuminate\Database\QueryException::class);
+        $this->expectException(QueryException::class);
         $o->leasingSubmissions()->create(['leasing_id' => $l->id, 'status' => 'submitted']);
     }
 
     public function test_every_foreign_key_column_has_a_matching_index(): void
     {
+        // MySQL/InnoDB membuat index FK otomatis; SQLite tidak, jadi tes ini hanya bermakna di MySQL.
+        if (DB::getDriverName() === 'sqlite') {
+            $this->markTestSkipped('Index FK otomatis hanya berlaku di MySQL/InnoDB.');
+        }
+
         $missing = [];
         foreach (['orders', 'documents', 'leasing_submissions', 'order_timelines', 'follow_ups', 'audit_logs'] as $table) {
             foreach (Schema::getForeignKeys($table) as $fk) {
@@ -135,7 +143,7 @@ class DataIntegrityTest extends TestCase
         $other = $this->makeUser('admin');
         $this->actingAs($other)->post('/customers', ['nik' => '3578123456789012', 'name' => 'x', 'phone' => '1']);
         $this->actingAs($admin)->delete("/users/{$other->id}");
-        $this->assertGreaterThan(0, DB::table('audit_logs')->where('model_type', \App\Models\Customer::class)->count());
+        $this->assertGreaterThan(0, DB::table('audit_logs')->where('model_type', Customer::class)->count());
     }
 
     public function test_settings_update_and_logo_upload(): void
@@ -149,20 +157,21 @@ class DataIntegrityTest extends TestCase
         $this->actingAs($admin)->put('/settings', ['dealer_name' => '', 'order_number_format' => ''])->assertSessionHasErrors(['dealer_name', 'order_number_format']);
     }
 
-    /** EXPECTED: aturan 'mimes:svg' pada logo benar-benar bisa dipakai (di Laravel 12 rule 'image' menolak SVG). */
-    public function test_svg_logo_is_accepted_as_declared_in_validation_rule(): void
+    /** Keputusan Batch 4A: logo SVG ditolak (risiko XSS); hanya JPG/PNG yang diterima. */
+    public function test_svg_logo_is_rejected_and_png_is_accepted(): void
     {
         \Storage::fake('public');
         $admin = $this->makeUser('admin');
-        $svg = UploadedFile::fake()->createWithContent('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>');
-        $this->actingAs($admin)->put('/settings', ['dealer_name' => 'D', 'order_number_format' => 'ORD{0000}', 'logo' => $svg])->assertSessionHasNoErrors();
+        $svg = UploadedFile::fake()->createWithContent('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><script>alert(1)</script></svg>');
+        $this->actingAs($admin)->put('/settings', ['dealer_name' => 'D', 'order_number_format' => 'ORD{0000}', 'logo' => $svg])->assertSessionHasErrors('logo');
+        $this->actingAs($admin)->put('/settings', ['dealer_name' => 'D', 'order_number_format' => 'ORD{0000}', 'logo' => UploadedFile::fake()->image('logo.png')])->assertSessionHasNoErrors();
     }
 
     /** EXPECTED: format nomor tanpa placeholder tidak menghasilkan nomor yang sama / tidak valid. */
     public function test_order_number_format_without_placeholder_still_unique(): void
     {
         $admin = $this->makeUser('admin');
-        \App\Models\Setting::current()->update(['order_number_format' => 'ORDER']);
+        Setting::current()->update(['order_number_format' => 'ORDER']);
         for ($i = 0; $i < 3; $i++) {
             $this->actingAs($admin)->post('/orders', $this->orderPayload($admin))->assertSessionHasNoErrors();
         }

@@ -2,15 +2,16 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\DocumentController;
 use App\Models\Customer;
 use App\Models\Leasing;
 use App\Models\LeasingSubmission;
 use App\Models\Order;
 use App\Models\User;
 use App\Models\Vehicle;
+use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class OrderController extends Controller
@@ -98,7 +99,7 @@ class OrderController extends Controller
     {
         $this->ensureCanModify($order);
 
-        $data = $this->validateData($request, includeStatus: true);
+        $data = $this->validateData($request, $order, includeStatus: true);
         $statusChanged = $data['status'] !== $order->status;
 
         $order->update($data);
@@ -135,6 +136,28 @@ class OrderController extends Controller
         }
     }
 
+    /**
+     * Aturan untuk kolom referensi (sales, customer, kendaraan, leasing).
+     * Nilai baru harus memenuhi syarat (aktif, belum dihapus, dst.). Nilai yang sama dengan yang
+     * sudah tersimpan di order tetap diterima, agar order lama tetap bisa diedit walau customer,
+     * kendaraan, atau leasing-nya kemudian dihapus atau berubah status.
+     */
+    private function referenceRule(string $table, ?int $current, Closure $constraint, string $message): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($table, $current, $constraint, $message) {
+            if ($current !== null && (int) $value === (int) $current) {
+                return;
+            }
+
+            $query = DB::table($table)->where('id', $value);
+            $constraint($query);
+
+            if (! is_numeric($value) || ! $query->exists()) {
+                $fail($message);
+            }
+        };
+    }
+
     private function formData(?Order $order = null): array
     {
         return [
@@ -148,16 +171,32 @@ class OrderController extends Controller
         ];
     }
 
-    private function validateData(Request $request, bool $includeStatus = false): array
+    private function validateData(Request $request, ?Order $order = null, bool $includeStatus = false): array
     {
         $rules = [
             'order_date' => ['required', 'date'],
-            'sales_id' => ['required', 'exists:users,id'],
-            'customer_id' => ['required', 'exists:customers,id'],
-            'vehicle_id' => ['required', 'exists:vehicles,id'],
-            'target_leasing_id' => ['nullable', 'exists:leasings,id'],
+            'sales_id' => ['required', $this->referenceRule(
+                'users', $order?->sales_id,
+                fn ($q) => $q->where('role', 'sales')->whereNull('deleted_at'),
+                'Sales yang dipilih tidak valid (harus user dengan role Sales dan belum dihapus).'
+            )],
+            'customer_id' => ['required', $this->referenceRule(
+                'customers', $order?->customer_id,
+                fn ($q) => $q->whereNull('deleted_at'),
+                'Customer tidak ditemukan atau sudah dihapus.'
+            )],
+            'vehicle_id' => ['required', $this->referenceRule(
+                'vehicles', $order?->vehicle_id,
+                fn ($q) => $q->whereNull('deleted_at')->where('status', 'available'),
+                'Kendaraan tidak tersedia (sudah dihapus, reserved, atau terjual).'
+            )],
+            'target_leasing_id' => ['nullable', $this->referenceRule(
+                'leasings', $order?->target_leasing_id,
+                fn ($q) => $q->whereNull('deleted_at')->where('is_active', true),
+                'Leasing tidak ditemukan, nonaktif, atau sudah dihapus.'
+            )],
             'price' => ['required', 'numeric', 'min:0', 'max:9999999999999'],
-            'down_payment' => ['required', 'numeric', 'min:0', 'max:9999999999999'],
+            'down_payment' => ['required', 'numeric', 'min:0', 'max:9999999999999', 'lte:price'],
             'tenor' => ['required', 'integer', 'min:1', 'max:60'],
             'installment_estimate' => ['nullable', 'numeric', 'min:0', 'max:9999999999999'],
         ];
@@ -166,7 +205,9 @@ class OrderController extends Controller
             $rules['status'] = ['required', 'in:'.implode(',', array_keys(Order::statusLabels()))];
         }
 
-        $data = $request->validate($rules);
+        $data = $request->validate($rules, [
+            'down_payment.lte' => 'DP tidak boleh melebihi harga.',
+        ]);
 
         // Sales biasa tidak boleh membuat/mengubah order atas nama sales lain.
         if (auth()->user()->isSales()) {

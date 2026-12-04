@@ -10,7 +10,7 @@ use Tests\TestCase;
 
 class OrderFlowTest extends TestCase
 {
-    use RefreshDatabase, LomsFixtures;
+    use LomsFixtures, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -114,7 +114,7 @@ class OrderFlowTest extends TestCase
     {
         $admin = $this->makeUser('admin');
         $sup = $this->makeUser('supervisor');
-        $this->actingAs($admin)->post('/orders', $this->orderPayload($sup))->assertSessionHasErrors('sales_id');
+        $this->actingAs($admin)->post('/orders', $this->orderPayload($admin, ['sales_id' => $sup->id]))->assertSessionHasErrors('sales_id');
     }
 
     public function test_status_change_is_recorded_in_timeline(): void
@@ -165,9 +165,10 @@ class OrderFlowTest extends TestCase
         $admin = $this->makeUser('admin');
         $o = $this->makeOrder($admin, ['status' => 'cancelled']);
         $this->actingAs($admin)->put("/orders/{$o->id}", $this->orderPayload($admin, [
-            'customer_id' => $o->customer_id, 'vehicle_id' => $o->vehicle_id, 'status' => 'draft', 'price' => 1,
+            'customer_id' => $o->customer_id, 'vehicle_id' => $o->vehicle_id, 'status' => 'draft', 'price' => 300000000,
         ]));
         $this->assertSame('cancelled', $o->fresh()->status);
+        $this->assertEquals(260000000, $o->fresh()->price, 'Order final tidak boleh berubah.');
     }
 
     /** EXPECTED: order approved menandai kendaraan reserved/sold. */

@@ -6,6 +6,7 @@ use App\Models\LeasingSubmission;
 use App\Models\Order;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class LeasingSubmissionController extends Controller
 {
@@ -14,10 +15,12 @@ class LeasingSubmissionController extends Controller
         $data = $request->validate([
             'leasing_id' => [
                 'required',
-                'exists:leasings,id',
+                Rule::exists('leasings', 'id')->where('is_active', true)->whereNull('deleted_at'),
                 'unique:leasing_submissions,leasing_id,NULL,id,order_id,'.$order->id,
             ],
             'notes' => ['nullable', 'string'],
+        ], [
+            'leasing_id.exists' => 'Leasing nonaktif atau sudah dihapus.',
         ]);
 
         $submission = $order->leasingSubmissions()->create([

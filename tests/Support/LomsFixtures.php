@@ -7,14 +7,17 @@ use App\Models\Leasing;
 use App\Models\Order;
 use App\Models\User;
 use App\Models\Vehicle;
+use Illuminate\Support\Facades\DB;
 
 trait LomsFixtures
 {
     protected int $seq = 0;
 
+    protected ?User $defaultSales = null;
+
     protected function seedSetting(): void
     {
-        \Illuminate\Support\Facades\DB::table('settings')->insertOrIgnore([
+        DB::table('settings')->insertOrIgnore([
             'id' => 1, 'dealer_name' => 'Dealer Test', 'order_number_format' => 'ORD{0000}',
             'created_at' => now(), 'updated_at' => now(),
         ]);
@@ -79,7 +82,8 @@ trait LomsFixtures
     {
         return array_merge([
             'order_date' => now()->toDateString(),
-            'sales_id' => $sales->id,
+            // Pemilik order harus user ber-role Sales: bila yang mengisi admin/supervisor, pakai Sales default.
+            'sales_id' => $sales->role === 'sales' ? $sales->id : ($this->defaultSales ??= $this->makeUser('sales'))->id,
             'customer_id' => $this->makeCustomer()->id,
             'vehicle_id' => $this->makeVehicle()->id,
             'price' => 260000000, 'down_payment' => 50000000, 'tenor' => 36,

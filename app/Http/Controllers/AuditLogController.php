@@ -15,10 +15,23 @@ class AuditLogController extends Controller
         'App\\Models\\Leasing' => 'Leasing',
         'App\\Models\\Order' => 'Order',
         'App\\Models\\User' => 'User',
+        'App\\Models\\LeasingSubmission' => 'Pengajuan Leasing',
+        'App\\Models\\Document' => 'Dokumen',
+        'App\\Models\\FollowUp' => 'Follow-up',
+        'App\\Models\\Setting' => 'Pengaturan',
     ];
 
     public function index(Request $request): View
     {
+        // Filter yang rusak (mis. tanggal ngawur) harus jadi pesan validasi, bukan HTTP 500.
+        $request->validate([
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+            'user_id' => ['nullable', 'integer'],
+            'action' => ['nullable', 'string', 'max:20'],
+            'model_type' => ['nullable', 'string', 'max:100'],
+        ]);
+
         $logs = AuditLog::query()
             ->with('user')
             ->when($request->filled('model_type'), fn ($q) => $q->where('model_type', $request->string('model_type')))

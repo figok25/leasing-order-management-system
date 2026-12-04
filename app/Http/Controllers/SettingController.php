@@ -26,8 +26,10 @@ class SettingController extends Controller
             'address' => ['nullable', 'string'],
             'phone' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:255'],
-            'order_number_format' => ['required', 'string', 'max:50'],
-            'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,svg', 'max:2048'],
+            'order_number_format' => ['required', 'string', 'max:50', 'regex:/\{0+\}/'],
+            'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
+        ], [
+            'order_number_format.regex' => 'Format harus memuat penanda nomor urut, contoh: ORD{0000}.',
         ]);
 
         if ($request->hasFile('logo')) {

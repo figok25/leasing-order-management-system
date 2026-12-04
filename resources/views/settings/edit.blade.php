@@ -31,7 +31,7 @@
                         </div>
                         <div class="flex-1">
                             <label class="block text-sm font-medium text-slate-700 mb-1">Logo Dealer</label>
-                            <input type="file" name="logo" id="logoInput" accept=".jpg,.jpeg,.png,.svg"
+                            <input type="file" name="logo" id="logoInput" accept=".jpg,.jpeg,.png"
                                 class="w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-slate-100 file:text-slate-600 file:text-sm">
                             @error('logo') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
                         </div>
