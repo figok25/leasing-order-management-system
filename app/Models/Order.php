@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\UniqueConstraintViolationException;
 
 class Order extends Model
 {
@@ -78,6 +79,23 @@ class Order extends Model
     /**
      * Generate nomor order berikutnya berdasarkan format di Setting (contoh: ORD{0000} -> ORD0001).
      */
+    /**
+     * Membuat order dengan nomor otomatis. Dua request bersamaan bisa menghitung nomor yang sama;
+     * unique index di database yang menentukan pemenangnya, yang kalah mengulang dengan nomor berikutnya.
+     */
+    public static function createWithNumber(array $attributes): static
+    {
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                return static::create($attributes + ['order_number' => static::generateOrderNumber()]);
+            } catch (UniqueConstraintViolationException $e) {
+                if ($attempt >= 5 || ! str_contains($e->getMessage(), 'order_number')) {
+                    throw $e;
+                }
+            }
+        }
+    }
+
     public static function generateOrderNumber(): string
     {
         $format = Setting::current()->order_number_format ?: 'ORD{0000}';

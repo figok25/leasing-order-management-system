@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\UniqueConstraintViolationException;
 
 class Customer extends Model
 {
@@ -59,6 +60,20 @@ class Customer extends Model
     /**
      * Generate nomor customer berikutnya, format: CUST0001, CUST0002, dst.
      */
+    /** Sama seperti Order::createWithNumber(): bentrok nomor pada request bersamaan diulang otomatis. */
+    public static function createWithNumber(array $attributes): static
+    {
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                return static::create($attributes + ['customer_number' => static::generateCustomerNumber()]);
+            } catch (UniqueConstraintViolationException $e) {
+                if ($attempt >= 5 || ! str_contains($e->getMessage(), 'customer_number')) {
+                    throw $e;
+                }
+            }
+        }
+    }
+
     public static function generateCustomerNumber(): string
     {
         $next = static::withTrashed()->count() + 1;

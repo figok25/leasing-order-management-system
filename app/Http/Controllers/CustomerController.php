@@ -45,10 +45,9 @@ class CustomerController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validateData($request);
-        $data['customer_number'] = Customer::generateCustomerNumber();
         $data['created_by'] = auth()->id();
 
-        Customer::create($data);
+        Customer::createWithNumber($data);
 
         return redirect()->route('customers.index')->with('status', 'Customer berhasil ditambahkan.');
     }

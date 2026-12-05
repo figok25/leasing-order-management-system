@@ -81,10 +81,9 @@ class OrderController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validateData($request);
-        $data['order_number'] = Order::generateOrderNumber();
         $data['status'] = 'draft';
 
-        $order = Order::create($data);
+        $order = Order::createWithNumber($data);
 
         $order->timelines()->create([
             'status' => 'draft',

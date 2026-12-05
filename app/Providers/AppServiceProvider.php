@@ -14,6 +14,7 @@ use App\Models\Vehicle;
 use App\Observers\AuditLogObserver;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -30,6 +31,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Satu aturan password untuk semua jalur (admin membuat/mengubah user, reset password).
+        Password::defaults(fn () => Password::min(8)->letters()->numbers());
+
         Customer::observe(AuditLogObserver::class);
         Vehicle::observe(AuditLogObserver::class);
         Leasing::observe(AuditLogObserver::class);
@@ -44,7 +48,9 @@ class AppServiceProvider extends ServiceProvider
         // di-pass manual dari tiap controller.
         View::composer('layouts.app', function ($view) {
             $view->with('appSetting', Setting::current());
-            $view->with('pendingOrdersCount', Order::where('status', 'pending')->count());
+            $view->with('pendingOrdersCount', auth()->check()
+                ? Order::visibleTo(auth()->user())->where('status', 'pending')->count()
+                : 0);
         });
     }
 }

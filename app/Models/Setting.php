@@ -19,13 +19,20 @@ class Setting extends Model
     ];
 
     /**
-     * Ambil baris settings tunggal (id = 1), buat default kalau belum ada.
+     * Ambil baris pengaturan tunggal (yang tertua), buat default hanya bila tabel kosong.
+     *
+     * Tidak mengunci id = 1: `id` bukan $fillable, jadi `firstOrCreate(['id' => 1])` tidak pernah
+     * benar-benar memaksa id tersebut dan bisa menyisipkan baris baru di setiap pemanggilan.
      */
     public static function current(): self
     {
-        return static::firstOrCreate(
-            ['id' => 1],
-            ['dealer_name' => 'Dealer Saya']
-        );
+        $setting = static::query()->oldest('id')->first();
+
+        if ($setting) {
+            return $setting;
+        }
+
+        // refresh() memuat nilai default kolom dari database (mis. order_number_format).
+        return static::create(['dealer_name' => 'Dealer Saya'])->refresh();
     }
 }

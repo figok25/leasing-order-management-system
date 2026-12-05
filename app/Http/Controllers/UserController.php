@@ -12,6 +12,7 @@ use Illuminate\View\View;
 class UserController extends Controller
 {
     private const UNIQUE_MESSAGES = [
+        'password.min' => 'Password minimal 8 karakter.',
         'email.unique' => 'Email sudah dipakai. Bisa jadi oleh data yang sudah dihapus: buka tab "Dihapus" untuk memulihkannya.',
     ];
 
@@ -48,7 +49,7 @@ class UserController extends Controller
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'role' => ['required', 'in:admin,sales,supervisor'],
             'phone' => ['nullable', 'string', 'max:30'],
-            'password' => ['required', Password::min(6)],
+            'password' => ['required', Password::defaults()],
         ], self::UNIQUE_MESSAGES);
 
         $data['password'] = Hash::make($data['password']);
@@ -78,7 +79,7 @@ class UserController extends Controller
             'email' => ['required', 'email', 'max:255', 'unique:users,email,'.$user->id],
             'role' => ['required', 'in:admin,sales,supervisor'],
             'phone' => ['nullable', 'string', 'max:30'],
-            'password' => ['nullable', Password::min(6)],
+            'password' => ['nullable', Password::defaults()],
         ], self::UNIQUE_MESSAGES);
 
         if (! empty($data['password'])) {
