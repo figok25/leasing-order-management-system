@@ -14,12 +14,14 @@ class LeasingSubmission extends Model
         'order_id',
         'leasing_id',
         'status',
+        'is_chosen',
         'notes',
         'submitted_at',
         'decided_at',
     ];
 
     protected $casts = [
+        'is_chosen' => 'boolean',
         'submitted_at' => 'datetime',
         'decided_at' => 'datetime',
     ];

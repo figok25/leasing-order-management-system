@@ -2,11 +2,12 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Order extends Model
 {
@@ -96,6 +97,46 @@ class Order extends Model
         } while (static::withTrashed()->where('order_number', $number)->exists());
 
         return $number;
+    }
+
+    /** Status final: order terkunci (tidak bisa diedit). */
+    public const FINAL_STATUSES = ['approved', 'rejected', 'cancelled'];
+
+    /** Order yang sudah tidak memakai customer/kendaraan lagi (ditolak atau dibatalkan). */
+    public const CLOSED_STATUSES = ['rejected', 'cancelled'];
+
+    /** Status yang boleh menerima pengajuan ke leasing. */
+    public const SUBMITTABLE_STATUSES = ['ready_to_submit', 'submitted', 'survey', 'pending'];
+
+    public function isFinal(): bool
+    {
+        return in_array($this->status, self::FINAL_STATUSES, true);
+    }
+
+    /**
+     * Perpindahan status yang diizinkan lewat form order. approved/rejected hanya boleh
+     * dilakukan admin/supervisor (lihat OrderStatusService). Pembatalan order yang sudah approve
+     * hanya lewat aksi khusus admin, bukan lewat peta ini.
+     */
+    public static function allowedTransitions(): array
+    {
+        return [
+            'draft' => ['incomplete_documents', 'ready_to_submit', 'cancelled'],
+            'incomplete_documents' => ['draft', 'ready_to_submit', 'cancelled'],
+            'ready_to_submit' => ['draft', 'incomplete_documents', 'submitted', 'cancelled'],
+            'submitted' => ['ready_to_submit', 'survey', 'pending', 'approved', 'rejected', 'cancelled'],
+            'survey' => ['submitted', 'pending', 'approved', 'rejected', 'cancelled'],
+            'pending' => ['submitted', 'survey', 'approved', 'rejected', 'cancelled'],
+            'approved' => [],
+            'rejected' => [],
+            'cancelled' => [],
+        ];
+    }
+
+    /** Sales hanya melihat order miliknya; admin dan supervisor melihat semua. */
+    public function scopeVisibleTo(Builder $query, User $user): Builder
+    {
+        return $user->isSales() ? $query->where('sales_id', $user->id) : $query;
     }
 
     public static function statusLabels(): array

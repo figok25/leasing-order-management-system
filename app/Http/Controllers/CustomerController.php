@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Customer;
+use App\Models\Order;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -18,6 +19,7 @@ class CustomerController extends Controller
         $trashed = $request->boolean('trashed');
 
         $customers = Customer::query()
+            ->visibleTo(auth()->user())
             ->when($trashed, fn ($query) => $query->onlyTrashed())
             ->when($request->filled('q'), function ($query) use ($request) {
                 $keyword = $request->string('q');
@@ -44,6 +46,7 @@ class CustomerController extends Controller
     {
         $data = $this->validateData($request);
         $data['customer_number'] = Customer::generateCustomerNumber();
+        $data['created_by'] = auth()->id();
 
         Customer::create($data);
 
@@ -52,11 +55,15 @@ class CustomerController extends Controller
 
     public function edit(Customer $customer): View
     {
+        $this->ensureVisible($customer);
+
         return view('customers.edit', compact('customer'));
     }
 
     public function update(Request $request, Customer $customer): RedirectResponse
     {
+        $this->ensureVisible($customer);
+
         $data = $this->validateData($request, $customer->id);
 
         $customer->update($data);
@@ -66,6 +73,14 @@ class CustomerController extends Controller
 
     public function destroy(Customer $customer): RedirectResponse
     {
+        $active = $customer->orders()->whereNotIn('status', Order::CLOSED_STATUSES)->count();
+
+        if ($active > 0) {
+            return back()->withErrors([
+                'customer' => "Customer tidak bisa dihapus: masih dipakai {$active} order aktif. Selesaikan atau batalkan order tersebut dulu.",
+            ]);
+        }
+
         $customer->delete();
 
         return redirect()->route('customers.index')->with('status', 'Customer berhasil dihapus.');
@@ -100,5 +115,15 @@ class CustomerController extends Controller
         $customer->restore();
 
         return redirect()->route('customers.index', ['trashed' => 1])->with('status', 'Customer berhasil dipulihkan.');
+    }
+
+    /** Sales hanya boleh membuka/mengubah customer yang ia buat atau yang ada pada ordernya. */
+    private function ensureVisible(Customer $customer): void
+    {
+        abort_unless(
+            Customer::visibleTo(auth()->user())->whereKey($customer->id)->exists(),
+            403,
+            'Customer ini bukan milik Anda.'
+        );
     }
 }

@@ -14,11 +14,35 @@
                 </div>
                 <p class="text-sm text-slate-500">Dibuat {{ $order->order_date->format('d/m/Y') }}</p>
             </div>
-            <a href="{{ route('orders.edit', $order) }}"
-                class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg px-4 py-2.5 transition">
-                Ubah Order
-            </a>
+            @php
+                $canEdit = auth()->user()->can('update', $order);
+            @endphp
+            <div class="flex items-center gap-2">
+                @can('cancelApproved', $order)
+                    <form method="POST" action="{{ route('orders.cancel', $order) }}"
+                        onsubmit="return confirm('Batalkan order yang sudah Approve? Kendaraan akan dilepas kembali dan order tidak bisa dibuka lagi.')">
+                        @csrf
+                        <button type="submit"
+                            class="border border-red-300 text-red-600 hover:bg-red-50 text-sm font-medium rounded-lg px-4 py-2.5 transition">
+                            Batalkan Order
+                        </button>
+                    </form>
+                @endcan
+                @if ($canEdit)
+                    <a href="{{ route('orders.edit', $order) }}"
+                        class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg px-4 py-2.5 transition">
+                        Ubah Order
+                    </a>
+                @endif
+            </div>
         </div>
+
+        @if ($order->isFinal())
+            <div class="mb-4 rounded-lg bg-slate-50 border border-slate-200 text-slate-600 text-sm px-4 py-3">
+                Order berstatus <strong>{{ $statusLabels[$order->status] ?? $order->status }}</strong> dan terkunci:
+                data, dokumen, dan pengajuan tidak bisa diubah. Follow up tetap bisa dicatat.
+            </div>
+        @endif
 
         @if (session('status'))
             <div class="mb-4 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm px-4 py-3">
@@ -93,6 +117,7 @@
 
                     {{-- Panel: Dokumen --}}
                     <div id="tabPanel-dokumen" class="tab-panel">
+                        @if ($canEdit)
                         <div class="p-5 border-b border-slate-100">
                             <form method="POST" action="{{ route('orders.documents.store', $order) }}" enctype="multipart/form-data"
                                 class="flex flex-wrap items-end gap-3">
@@ -117,6 +142,7 @@
                                 </button>
                             </form>
                         </div>
+                        @endif
 
                         @if ($order->documents->isEmpty())
                             <div class="p-8 text-center text-sm text-slate-400">
@@ -165,7 +191,7 @@
                                                     <a href="{{ route('documents.file', $document) }}" target="_blank"
                                                         class="text-blue-600 hover:underline text-xs">Lihat</a>
 
-                                                    @if (in_array(auth()->user()->role, ['admin', 'supervisor']) && $document->status === 'pending')
+                                                    @if ($canEdit && in_array(auth()->user()->role, ['admin', 'supervisor']) && $document->status === 'pending')
                                                         <form method="POST" action="{{ route('documents.update-status', $document) }}">
                                                             @csrf
                                                             @method('PATCH')
@@ -180,7 +206,7 @@
                                                         </form>
                                                     @endif
 
-                                                    @if (auth()->user()->isAdmin())
+                                                    @if ($canEdit && auth()->user()->isAdmin())
                                                         <form method="POST" action="{{ route('documents.destroy', $document) }}"
                                                             onsubmit="return confirm('Hapus dokumen ini?')">
                                                             @csrf
@@ -200,7 +226,13 @@
                     {{-- Panel: Pengajuan Leasing --}}
                     <div id="tabPanel-leasing" class="tab-panel hidden">
                         <div class="p-5 border-b border-slate-100">
-                            @if ($availableLeasings->isEmpty())
+                            @if (! $canEdit)
+                                <p class="text-sm text-slate-400">Order terkunci: pengajuan baru tidak dapat ditambahkan.</p>
+                            @elseif (! in_array($order->status, \App\Models\Order::SUBMITTABLE_STATUSES, true))
+                                <p class="text-sm text-slate-400">
+                                    Pengajuan ke leasing dibuka setelah status order menjadi "Siap Diajukan".
+                                </p>
+                            @elseif ($availableLeasings->isEmpty())
                                 <p class="text-sm text-slate-400">
                                     Semua leasing aktif sudah diajukan untuk order ini.
                                 </p>
@@ -267,20 +299,36 @@
                                                 <span class="text-xs px-2 py-1 rounded-full {{ $subStatusColor }}">
                                                     {{ $submissionStatusLabels[$submission->status] ?? $submission->status }}
                                                 </span>
+                                                @if ($submission->is_chosen)
+                                                    <span class="ml-1 text-xs px-2 py-1 rounded-full bg-blue-100 text-blue-700">Dipilih konsumen</span>
+                                                @endif
                                             </td>
                                             <td class="px-5 py-3">
                                                 <div class="flex items-center justify-end gap-2">
+                                                    @can('chooseLeasing', $order)
+                                                        @if ($submission->status === 'approved' && ! $submission->is_chosen)
+                                                            <form method="POST" action="{{ route('orders.choose-submission', $order) }}">
+                                                                @csrf
+                                                                @method('PATCH')
+                                                                <input type="hidden" name="submission_id" value="{{ $submission->id }}">
+                                                                <button type="submit" class="text-blue-600 hover:underline text-xs">Pilih leasing ini</button>
+                                                            </form>
+                                                        @endif
+                                                    @endcan
+                                                    @can('decide', $order)
                                                     <form method="POST" action="{{ route('leasing-submissions.update-status', $submission) }}" class="flex items-center gap-2">
                                                         @csrf
                                                         @method('PATCH')
                                                         <select name="status" onchange="this.form.submit()"
                                                             class="rounded-lg border border-slate-300 px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
                                                             @foreach ($submissionStatusLabels as $value => $label)
+                                                                @continue($value === 'draft')
                                                                 <option value="{{ $value }}" @selected($submission->status === $value)>{{ $label }}</option>
                                                             @endforeach
                                                         </select>
                                                     </form>
-                                                    @if (auth()->user()->isAdmin())
+                                                    @endcan
+                                                    @if ($canEdit && auth()->user()->isAdmin() && ! $submission->is_chosen)
                                                         <form method="POST" action="{{ route('leasing-submissions.destroy', $submission) }}"
                                                             onsubmit="return confirm('Hapus pengajuan ke {{ $submission->leasing->name }}?')">
                                                             @csrf

@@ -29,9 +29,13 @@ class DashboardController extends Controller
     {
         $statusLabels = Order::statusLabels();
 
-        $totalOrders = Order::count();
-        $ordersToday = Order::whereDate('order_date', today())->count();
-        $ordersThisMonth = Order::whereMonth('order_date', now()->month)
+        // Sales hanya melihat angka dari order miliknya; admin dan supervisor melihat semua.
+        $user = auth()->user();
+        $orders = fn () => Order::query()->visibleTo($user);
+
+        $totalOrders = $orders()->count();
+        $ordersToday = $orders()->whereDate('order_date', today())->count();
+        $ordersThisMonth = $orders()->whereMonth('order_date', now()->month)
             ->whereYear('order_date', now()->year)
             ->count();
 
@@ -42,8 +46,8 @@ class DashboardController extends Controller
             ['key' => 'survey', 'label' => 'Survey', 'icon' => 'users', 'color' => 'amber'],
             ['key' => 'approved', 'label' => 'Approve', 'icon' => 'check-circle', 'color' => 'violet'],
             ['key' => 'rejected', 'label' => 'Reject', 'icon' => 'x-circle', 'color' => 'red'],
-        ])->map(function ($card) {
-            $base = Order::query()->when($card['key'], fn ($q) => $q->where('status', $card['key']));
+        ])->map(function ($card) use ($orders) {
+            $base = $orders()->when($card['key'], fn ($q) => $q->where('status', $card['key']));
 
             $card['total'] = (clone $base)->count();
             $thisWeek = (clone $base)->where('order_date', '>=', now()->subDays(7))->count();
@@ -57,9 +61,9 @@ class DashboardController extends Controller
 
         // Grafik order periode: total order vs approve, 6 bulan terakhir.
         // Satu query agregat per bulan (portabel di MySQL/PostgreSQL/SQLite, tanpa DATE_FORMAT).
-        $periodChart = collect(range(5, 0))->map(function ($i) {
+        $periodChart = collect(range(5, 0))->map(function ($i) use ($orders) {
             $start = now()->startOfMonth()->subMonths($i);
-            $row = Order::query()
+            $row = $orders()
                 ->whereBetween('order_date', [$start->toDateString(), $start->copy()->endOfMonth()->toDateString()])
                 ->selectRaw("count(*) as total, sum(case when status = 'approved' then 1 else 0 end) as approved")
                 ->first();
@@ -72,7 +76,7 @@ class DashboardController extends Controller
         })->values();
 
         // Donut status pengajuan: hanya status yang benar-benar ada datanya.
-        $statusCounts = Order::select('status', DB::raw('count(*) as total'))
+        $statusCounts = $orders()->select('status', DB::raw('count(*) as total'))
             ->groupBy('status')->pluck('total', 'status');
 
         $statusDonut = $statusCounts->filter(fn ($count) => $count > 0)
@@ -85,6 +89,7 @@ class DashboardController extends Controller
 
         // Top leasing berdasarkan jumlah pengajuan approve.
         $topLeasing = LeasingSubmission::select('leasing_id', DB::raw('count(*) as total'))
+            ->whereHas('order', fn ($q) => $q->visibleTo($user))
             ->where('status', 'approved')
             ->groupBy('leasing_id')
             ->orderByDesc('total')
@@ -95,18 +100,19 @@ class DashboardController extends Controller
             ->values();
         $topLeasingMax = $topLeasing->max('total') ?: 1;
 
-        $recentOrders = Order::with(['customer', 'vehicle'])
+        $recentOrders = $orders()->with(['customer', 'vehicle'])
             ->latest('order_date')
             ->take(5)
             ->get();
 
         // Aktivitas terkini: riwayat timeline order lintas semua order, terbaru dulu.
         $recentActivity = OrderTimeline::with(['user', 'order'])
+            ->whereHas('order', fn ($q) => $q->visibleTo($user))
             ->latest('created_at')
             ->take(5)
             ->get();
 
-        $topPerformers = Order::select('sales_id', DB::raw('count(*) as total_orders'), DB::raw('sum(price) as total_amount'))
+        $topPerformers = $orders()->select('sales_id', DB::raw('count(*) as total_orders'), DB::raw('sum(price) as total_amount'))
             ->where('status', 'approved')
             ->groupBy('sales_id')
             ->orderByDesc('total_amount')

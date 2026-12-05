@@ -43,7 +43,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/{order}/leasing-submissions', [LeasingSubmissionController::class, 'store'])->name('leasing-submissions.store');
         Route::post('/{order}/follow-ups', [FollowUpController::class, 'store'])->name('follow-ups.store');
 
+        Route::middleware('role:admin,supervisor')->group(function () {
+            Route::patch('/{order}/chosen-submission', [OrderController::class, 'chooseSubmission'])->name('choose-submission');
+        });
+
         Route::middleware('role:admin')->group(function () {
+            Route::post('/{order}/cancel', [OrderController::class, 'cancel'])->name('cancel');
             Route::delete('/{order}', [OrderController::class, 'destroy'])->name('destroy');
         });
     });
@@ -61,7 +66,9 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::prefix('leasing-submissions')->name('leasing-submissions.')->group(function () {
-        Route::patch('/{leasingSubmission}/status', [LeasingSubmissionController::class, 'updateStatus'])->name('update-status');
+        // Keputusan leasing (approve/reject dst.): admin dan supervisor saja.
+        Route::patch('/{leasingSubmission}/status', [LeasingSubmissionController::class, 'updateStatus'])
+            ->middleware('role:admin,supervisor')->name('update-status');
 
         Route::middleware('role:admin')->group(function () {
             Route::delete('/{leasingSubmission}', [LeasingSubmissionController::class, 'destroy'])->name('destroy');

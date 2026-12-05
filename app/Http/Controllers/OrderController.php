@@ -8,17 +8,23 @@ use App\Models\LeasingSubmission;
 use App\Models\Order;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Services\OrderStatusService;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class OrderController extends Controller
 {
+    public function __construct(private readonly OrderStatusService $statuses) {}
+
     public function index(Request $request): View
     {
         $orders = Order::query()
+            ->visibleTo(auth()->user())
             ->with(['customer', 'vehicle', 'sales', 'targetLeasing'])
             ->when($request->filled('q'), function ($query) use ($request) {
                 $keyword = $request->string('q');
@@ -45,6 +51,8 @@ class OrderController extends Controller
 
     public function show(Order $order): View
     {
+        Gate::authorize('view', $order);
+
         $order->load([
             'customer',
             'vehicle',
@@ -88,52 +96,120 @@ class OrderController extends Controller
         return redirect()->route('orders.index')->with('status', 'Order berhasil dibuat.');
     }
 
-    public function edit(Order $order): View
+    public function edit(Order $order): View|RedirectResponse
     {
-        $this->ensureCanModify($order);
+        if ($locked = $this->guardEditable($order)) {
+            return $locked;
+        }
 
-        return view('orders.edit', $this->formData($order) + ['order' => $order]);
+        return view('orders.edit', array_merge($this->formData($order), [
+            'order' => $order,
+            'statusLabels' => $this->statusOptions($order),
+        ]));
     }
 
     public function update(Request $request, Order $order): RedirectResponse
     {
-        $this->ensureCanModify($order);
+        if ($locked = $this->guardEditable($order)) {
+            return $locked;
+        }
 
         $data = $this->validateData($request, $order, includeStatus: true);
-        $statusChanged = $data['status'] !== $order->status;
+        $newStatus = $data['status'];
+        unset($data['status']);
 
-        $order->update($data);
-
-        if ($statusChanged) {
-            $order->timelines()->create([
-                'status' => $data['status'],
-                'description' => 'Status order diubah menjadi '.(Order::statusLabels()[$data['status']] ?? $data['status']).'.',
-                'user_id' => auth()->id(),
-                'created_at' => now(),
-            ]);
-        }
+        // Satu transaksi: bila perubahan status ditolak (transisi/hak/kendaraan), data lain ikut dibatalkan.
+        DB::transaction(function () use ($order, $data, $newStatus) {
+            $order->update($data);
+            $this->statuses->change($order, $newStatus, auth()->user());
+        });
 
         return redirect()->route('orders.index')->with('status', 'Order berhasil diperbarui.');
     }
 
     public function destroy(Order $order): RedirectResponse
     {
+        if ($order->status === 'approved') {
+            return back()->withErrors(['order' => 'Order berstatus Approve harus dibatalkan terlebih dahulu sebelum dihapus.']);
+        }
+
         $order->delete();
 
         return redirect()->route('orders.index')->with('status', 'Order berhasil dihapus.');
     }
 
-    /**
-     * Sales hanya boleh mengubah order miliknya sendiri. Tanpa ini, validateData()
-     * menimpa sales_id dengan ID pengedit sehingga order berpindah pemilik.
-     */
-    private function ensureCanModify(Order $order): void
+    /** Menandai leasing pilihan konsumen untuk akad, di antara pengajuan yang sudah approve. */
+    public function chooseSubmission(Request $request, Order $order): RedirectResponse
     {
-        $user = auth()->user();
-
-        if ($user->isSales() && (int) $order->sales_id !== (int) $user->id) {
-            abort(403, 'Anda hanya dapat mengubah order milik Anda sendiri.');
+        if ($order->status !== 'approved') {
+            return back()->withErrors(['order' => 'Leasing hanya bisa dipilih setelah order berstatus Approve.']);
         }
+
+        $data = $request->validate([
+            'submission_id' => [
+                'required',
+                Rule::exists('leasing_submissions', 'id')->where('order_id', $order->id)->where('status', 'approved'),
+            ],
+        ], [
+            'submission_id.exists' => 'Hanya pengajuan yang berstatus Approve pada order ini yang bisa dipilih.',
+        ]);
+
+        $chosen = DB::transaction(function () use ($order, $data) {
+            $order->leasingSubmissions()->where('is_chosen', true)->where('id', '!=', $data['submission_id'])
+                ->get()->each->update(['is_chosen' => false]);
+
+            $submission = $order->leasingSubmissions()->with('leasing')->findOrFail($data['submission_id']);
+            $submission->update(['is_chosen' => true]);
+
+            $order->timelines()->create([
+                'status' => $order->status,
+                'description' => 'Konsumen memilih leasing '.($submission->leasing->name ?? '-').' untuk akad.',
+                'user_id' => auth()->id(),
+                'created_at' => now(),
+            ]);
+
+            return $submission;
+        });
+
+        return back()->with('status', 'Leasing '.($chosen->leasing->name ?? '').' ditandai sebagai pilihan konsumen.');
+    }
+
+    /** Membatalkan order yang sudah approve (admin): kendaraan dilepas kembali. */
+    public function cancel(Order $order): RedirectResponse
+    {
+        $this->statuses->cancelApproved($order, auth()->user());
+
+        return back()->with('status', 'Order dibatalkan dan kendaraan dilepas kembali.');
+    }
+
+    /**
+     * Hak lihat dulu (403 untuk Sales pada order orang lain), lalu kunci order final.
+     * Mengembalikan redirect berpesan bila order terkunci.
+     */
+    private function guardEditable(Order $order): ?RedirectResponse
+    {
+        Gate::authorize('view', $order);
+
+        if ($order->isFinal()) {
+            return redirect()->route('orders.show', $order)->withErrors([
+                'order' => 'Order berstatus '.(Order::statusLabels()[$order->status] ?? $order->status).' sudah final dan tidak bisa diubah.',
+            ]);
+        }
+
+        return null;
+    }
+
+    /** Pilihan status di form edit: status sekarang + transisi yang diizinkan untuk peran ini. */
+    private function statusOptions(Order $order): array
+    {
+        $labels = Order::statusLabels();
+        $allowed = array_merge([$order->status], Order::allowedTransitions()[$order->status] ?? []);
+
+        if (auth()->user()->isSales()) {
+            $allowed = array_diff($allowed, ['approved', 'rejected']);
+        }
+
+        return array_intersect_key($labels, array_flip($allowed));
     }
 
     /**
@@ -161,7 +237,7 @@ class OrderController extends Controller
     private function formData(?Order $order = null): array
     {
         return [
-            'customers' => Customer::orderBy('name')->get(),
+            'customers' => Customer::visibleTo(auth()->user())->orderBy('name')->get(),
             'vehicles' => Vehicle::where('status', 'available')
                 ->when($order?->vehicle_id, fn ($q) => $q->orWhere('id', $order->vehicle_id))
                 ->orderBy('brand')->get(),
@@ -182,8 +258,17 @@ class OrderController extends Controller
             )],
             'customer_id' => ['required', $this->referenceRule(
                 'customers', $order?->customer_id,
-                fn ($q) => $q->whereNull('deleted_at'),
-                'Customer tidak ditemukan atau sudah dihapus.'
+                fn ($q) => $q->whereNull('deleted_at')->when(auth()->user()->isSales(), function ($q2) {
+                    $uid = auth()->id();
+                    $q2->where(function ($w) use ($uid) {
+                        $w->where('created_by', $uid)->orWhereExists(
+                            fn ($s) => $s->select(DB::raw(1))->from('orders')
+                                ->whereColumn('orders.customer_id', 'customers.id')
+                                ->where('orders.sales_id', $uid)->whereNull('orders.deleted_at')
+                        );
+                    });
+                }),
+                'Customer tidak ditemukan, sudah dihapus, atau tidak dapat Anda akses.'
             )],
             'vehicle_id' => ['required', $this->referenceRule(
                 'vehicles', $order?->vehicle_id,

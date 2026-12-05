@@ -84,7 +84,8 @@ trait LomsFixtures
             'order_date' => now()->toDateString(),
             // Pemilik order harus user ber-role Sales: bila yang mengisi admin/supervisor, pakai Sales default.
             'sales_id' => $sales->role === 'sales' ? $sales->id : ($this->defaultSales ??= $this->makeUser('sales'))->id,
-            'customer_id' => $this->makeCustomer()->id,
+            // Sales hanya boleh memakai customer yang ia buat atau yang ada pada ordernya.
+            'customer_id' => $this->makeCustomer($sales->role === 'sales' ? ['created_by' => $sales->id] : [])->id,
             'vehicle_id' => $this->makeVehicle()->id,
             'price' => 260000000, 'down_payment' => 50000000, 'tenor' => 36,
         ], $over);

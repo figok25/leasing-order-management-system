@@ -3,7 +3,9 @@
 namespace Tests\Feature\Audit;
 
 use App\Models\AuditLog;
-use App\Models\Customer;
+use App\Models\LeasingSubmission;
+use App\Models\Order;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -12,7 +14,7 @@ use Tests\TestCase;
 
 class AccessSecurityTest extends TestCase
 {
-    use RefreshDatabase, LomsFixtures;
+    use LomsFixtures, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -169,7 +171,7 @@ class AccessSecurityTest extends TestCase
             $this->actingAs($admin)->get('/orders?q='.urlencode($q))->assertOk();
             $this->actingAs($admin)->get('/customers?q='.urlencode($q))->assertOk();
         }
-        $this->assertSame(1, \App\Models\Order::count());
+        $this->assertSame(1, Order::count());
     }
 
     public function test_blade_output_is_escaped_against_xss(): void
@@ -198,7 +200,7 @@ class AccessSecurityTest extends TestCase
         $this->actingAs($admin)->post('/users', [
             'name' => 'N', 'email' => 'n@loms.test', 'role' => 'sales', 'password' => 'secret123', 'is_active' => 1,
         ])->assertRedirect('/users');
-        $log = AuditLog::where('model_type', \App\Models\User::class)->latest('id')->first();
+        $log = AuditLog::where('model_type', User::class)->latest('id')->first();
         $this->assertNotNull($log);
         $this->assertStringNotContainsString('secret123', json_encode($log->changes));
         $this->assertArrayNotHasKey('password', (array) $log->changes);
@@ -208,13 +210,13 @@ class AccessSecurityTest extends TestCase
     public function test_submission_and_document_changes_are_audited(): void
     {
         $admin = $this->makeUser('admin');
-        $order = $this->makeOrder($admin);
+        $order = $this->makeOrder($admin, ['status' => 'ready_to_submit']);
         $leasing = $this->makeLeasing();
         $this->actingAs($admin)->post("/orders/{$order->id}/leasing-submissions", ['leasing_id' => $leasing->id]);
         $sub = $order->leasingSubmissions()->first();
         $this->actingAs($admin)->patch("/leasing-submissions/{$sub->id}/status", ['status' => 'approved']);
         $this->assertTrue(
-            AuditLog::where('model_type', \App\Models\LeasingSubmission::class)->exists(),
+            AuditLog::where('model_type', LeasingSubmission::class)->exists(),
             'Pengajuan leasing tidak punya jejak audit.'
         );
     }

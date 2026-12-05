@@ -2,15 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\GuardsFinalOrders;
 use App\Models\Document;
 use App\Models\Order;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
 class DocumentController extends Controller
 {
+    use GuardsFinalOrders;
+
     public static function typeLabels(): array
     {
         return [
@@ -27,6 +31,12 @@ class DocumentController extends Controller
 
     public function store(Request $request, Order $order): RedirectResponse
     {
+        Gate::authorize('view', $order);
+
+        if ($locked = $this->rejectIfFinal($order)) {
+            return $locked;
+        }
+
         $data = $request->validate([
             'type' => ['required', 'in:'.implode(',', array_keys(self::typeLabels()))],
             'label' => ['nullable', 'string', 'max:255'],
@@ -53,6 +63,8 @@ class DocumentController extends Controller
      */
     public function file(Document $document): Response
     {
+        Gate::authorize('view', $document->order);
+
         foreach (['local', 'public'] as $disk) {
             if (Storage::disk($disk)->exists($document->file_path)) {
                 return Storage::disk($disk)->response($document->file_path, null, [
@@ -67,6 +79,10 @@ class DocumentController extends Controller
 
     public function updateStatus(Request $request, Document $document): RedirectResponse
     {
+        if ($locked = $this->rejectIfFinal($document->order)) {
+            return $locked;
+        }
+
         $data = $request->validate([
             'status' => ['required', 'in:verified,rejected'],
         ]);
@@ -78,6 +94,10 @@ class DocumentController extends Controller
 
     public function destroy(Document $document): RedirectResponse
     {
+        if ($locked = $this->rejectIfFinal($document->order)) {
+            return $locked;
+        }
+
         Storage::disk('local')->delete($document->file_path);
         Storage::disk('public')->delete($document->file_path); // file lama (sebelum dipindah ke privat)
         $document->delete();

@@ -9,7 +9,7 @@ use Tests\TestCase;
 
 class LeasingSubmissionTest extends TestCase
 {
-    use RefreshDatabase, LomsFixtures;
+    use LomsFixtures, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -33,7 +33,7 @@ class LeasingSubmissionTest extends TestCase
     public function test_same_leasing_cannot_be_submitted_twice_but_multiple_leasings_allowed(): void
     {
         $sales = $this->makeUser('sales');
-        $o = $this->makeOrder($sales);
+        $o = $this->makeOrder($sales, ['status' => 'ready_to_submit']);
         $l1 = $this->makeLeasing();
         $l2 = $this->makeLeasing();
         $this->actingAs($sales)->post("/orders/{$o->id}/leasing-submissions", ['leasing_id' => $l1->id]);
@@ -45,7 +45,7 @@ class LeasingSubmissionTest extends TestCase
     public function test_unknown_leasing_is_rejected(): void
     {
         $sales = $this->makeUser('sales');
-        $o = $this->makeOrder($sales);
+        $o = $this->makeOrder($sales, ['status' => 'ready_to_submit']);
         $this->actingAs($sales)->post("/orders/{$o->id}/leasing-submissions", ['leasing_id' => 999])->assertSessionHasErrors('leasing_id');
     }
 
@@ -53,7 +53,7 @@ class LeasingSubmissionTest extends TestCase
     public function test_inactive_leasing_cannot_receive_submission(): void
     {
         $sales = $this->makeUser('sales');
-        $o = $this->makeOrder($sales);
+        $o = $this->makeOrder($sales, ['status' => 'ready_to_submit']);
         $l = $this->makeLeasing(['is_active' => false]);
         $this->actingAs($sales)->post("/orders/{$o->id}/leasing-submissions", ['leasing_id' => $l->id])->assertSessionHasErrors('leasing_id');
     }
@@ -123,16 +123,16 @@ class LeasingSubmissionTest extends TestCase
         $this->assertSame('approved', $o->fresh()->status);
     }
 
-    /** EXPECTED: satu order tidak boleh punya dua pengajuan "approved" sekaligus. */
-    public function test_only_one_approved_submission_per_order(): void
+    /** Keputusan: beberapa leasing boleh approve sekaligus; konsumen memilih salah satunya. */
+    public function test_several_submissions_may_be_approved_for_one_order(): void
     {
         $admin = $this->makeUser('admin');
         $o = $this->makeOrder($admin, ['status' => 'submitted']);
         $a = $o->leasingSubmissions()->create(['leasing_id' => $this->makeLeasing()->id, 'status' => 'submitted']);
         $b = $o->leasingSubmissions()->create(['leasing_id' => $this->makeLeasing()->id, 'status' => 'submitted']);
-        $this->actingAs($admin)->patch("/leasing-submissions/{$a->id}/status", ['status' => 'approved']);
-        $this->actingAs($admin)->patch("/leasing-submissions/{$b->id}/status", ['status' => 'approved']);
-        $this->assertSame(1, LeasingSubmission::where('order_id', $o->id)->where('status', 'approved')->count());
+        $this->actingAs($admin)->patch("/leasing-submissions/{$a->id}/status", ['status' => 'approved'])->assertSessionHasNoErrors();
+        $this->actingAs($admin)->patch("/leasing-submissions/{$b->id}/status", ['status' => 'approved'])->assertSessionHasNoErrors();
+        $this->assertSame(2, LeasingSubmission::where('order_id', $o->id)->where('status', 'approved')->count());
     }
 
     /** EXPECTED: semua pengajuan reject -> order bisa ditandai rejected / tidak menggantung. */

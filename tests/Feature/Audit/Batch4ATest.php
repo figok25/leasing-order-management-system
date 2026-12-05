@@ -140,7 +140,7 @@ class Batch4ATest extends TestCase
     public function test_submission_requires_an_active_existing_leasing(): void
     {
         $sales = $this->makeUser('sales');
-        $o = $this->makeOrder($sales);
+        $o = $this->makeOrder($sales, ['status' => 'ready_to_submit']);
         $off = $this->makeLeasing(['is_active' => false]);
         $gone = tap($this->makeLeasing())->delete();
         $this->actingAs($sales)->post("/orders/{$o->id}/leasing-submissions", ['leasing_id' => $off->id])
@@ -156,12 +156,12 @@ class Batch4ATest extends TestCase
     public function test_submission_document_followup_and_setting_changes_are_audited(): void
     {
         $admin = $this->makeUser('admin');
-        $o = $this->makeOrder($admin, ['sales_id' => $this->makeUser('sales')->id]);
+        $o = $this->makeOrder($admin, ['sales_id' => $this->makeUser('sales')->id, 'status' => 'ready_to_submit']);
         $l = $this->makeLeasing();
 
         $this->actingAs($admin)->post("/orders/{$o->id}/leasing-submissions", ['leasing_id' => $l->id]);
         $sub = $o->leasingSubmissions()->first();
-        $this->actingAs($admin)->patch("/leasing-submissions/{$sub->id}/status", ['status' => 'approved']);
+        $this->actingAs($admin)->patch("/leasing-submissions/{$sub->id}/status", ['status' => 'survey']);
         $this->actingAs($admin)->delete("/leasing-submissions/{$sub->id}");
 
         $this->actingAs($admin)->post("/orders/{$o->id}/documents", ['type' => 'ktp', 'file' => UploadedFile::fake()->image('k.jpg')]);
@@ -182,7 +182,7 @@ class Batch4ATest extends TestCase
         $this->assertContains('updated', $seen(Setting::class));
 
         $approval = AuditLog::where('model_type', LeasingSubmission::class)->where('action', 'updated')->first();
-        $this->assertSame('approved', $approval->changes['status']);
+        $this->assertSame('survey', $approval->changes['status']);
         $this->assertSame($admin->id, $approval->user_id);
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Order;
 use App\Models\Vehicle;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -57,6 +58,14 @@ class VehicleController extends Controller
 
     public function destroy(Vehicle $vehicle): RedirectResponse
     {
+        $active = $vehicle->orders()->whereNotIn('status', Order::CLOSED_STATUSES)->count();
+
+        if ($active > 0) {
+            return back()->withErrors([
+                'vehicle' => "Kendaraan tidak bisa dihapus: masih dipakai {$active} order aktif. Selesaikan atau batalkan order tersebut dulu.",
+            ]);
+        }
+
         $vehicle->delete();
 
         return redirect()->route('vehicles.index')->with('status', 'Kendaraan berhasil dihapus.');

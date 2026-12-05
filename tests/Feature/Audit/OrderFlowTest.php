@@ -32,7 +32,7 @@ class OrderFlowTest extends TestCase
     {
         $a = $this->makeUser('sales');
         $b = $this->makeUser('sales');
-        $this->actingAs($a)->post('/orders', $this->orderPayload($b));
+        $this->actingAs($a)->post('/orders', $this->orderPayload($b, ['customer_id' => $this->makeCustomer(['created_by' => $a->id])->id]));
         $this->assertSame($a->id, Order::first()->sales_id);
     }
 
@@ -182,13 +182,14 @@ class OrderFlowTest extends TestCase
         $this->assertContains($o->vehicle->fresh()->status, ['reserved', 'sold']);
     }
 
-    /** EXPECTED: dua order aktif tidak boleh memakai kendaraan yang sama. */
-    public function test_same_vehicle_cannot_be_in_two_active_orders(): void
+    /** Keputusan: dua order boleh bersaing untuk satu kendaraan; yang diblokir adalah approve order kedua. */
+    public function test_two_draft_orders_may_share_a_vehicle_but_only_one_can_be_approved(): void
     {
         $admin = $this->makeUser('admin');
         $v = $this->makeVehicle();
         $this->actingAs($admin)->post('/orders', $this->orderPayload($admin, ['vehicle_id' => $v->id]))->assertSessionHasNoErrors();
-        $this->actingAs($admin)->post('/orders', $this->orderPayload($admin, ['vehicle_id' => $v->id]))->assertSessionHasErrors('vehicle_id');
+        $this->actingAs($admin)->post('/orders', $this->orderPayload($admin, ['vehicle_id' => $v->id]))->assertSessionHasNoErrors();
+        $this->assertSame(2, Order::where('vehicle_id', $v->id)->count());
     }
 
     /** EXPECTED: customer/kendaraan yang dipakai order aktif tidak boleh dihapus begitu saja. */
