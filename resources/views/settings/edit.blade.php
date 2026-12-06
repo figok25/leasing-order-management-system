@@ -56,6 +56,30 @@
                     </p>
                     @error('order_number_format') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
 
+                    @php
+                        $selectedDocs = old('required_documents_submitted')
+                            ? (array) old('required_documents', [])
+                            : $setting->requiredDocumentTypes();
+                    @endphp
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Dokumen Wajib</label>
+                        <p class="text-xs text-slate-400 mb-2">
+                            Order baru bisa berstatus "Siap Diajukan" dan diajukan ke leasing setelah semua dokumen di bawah
+                            diverifikasi. Kosongkan semua untuk tidak mewajibkan dokumen apa pun.
+                        </p>
+                        <input type="hidden" name="required_documents_submitted" value="1">
+                        <div class="grid grid-cols-2 gap-2">
+                            @foreach (\App\Models\Document::requirableTypes() as $type => $label)
+                                <label class="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700">
+                                    <input type="checkbox" name="required_documents[]" value="{{ $type }}"
+                                        class="rounded border-slate-300 text-blue-600" @checked(in_array($type, $selectedDocs, true))>
+                                    {{ $label }}
+                                </label>
+                            @endforeach
+                        </div>
+                        @error('required_documents.*') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
+                    </div>
+
                     <div>
                         <label class="block text-sm font-medium text-slate-700 mb-1">Alamat</label>
                         <textarea name="address" rows="2"

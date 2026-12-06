@@ -17,16 +17,7 @@ class DocumentController extends Controller
 
     public static function typeLabels(): array
     {
-        return [
-            'ktp' => 'KTP',
-            'kk' => 'Kartu Keluarga',
-            'npwp' => 'NPWP',
-            'payslip' => 'Slip Gaji',
-            'bank_statement' => 'Rekening Koran',
-            'home_photo' => 'Foto Rumah',
-            'business_photo' => 'Foto Usaha',
-            'other' => 'Lainnya',
-        ];
+        return Document::typeLabels();
     }
 
     public function store(Request $request, Order $order): RedirectResponse

@@ -40,6 +40,7 @@
                             <option value="{{ $value }}" @selected(old('status', $order->status) === $value)>{{ $label }}</option>
                         @endforeach
                     </select>
+                    @error('status') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
                 </div>
             @endisset
         </div>

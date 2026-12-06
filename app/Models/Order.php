@@ -126,6 +126,64 @@ class Order extends Model
     /** Status yang boleh menerima pengajuan ke leasing. */
     public const SUBMITTABLE_STATUSES = ['ready_to_submit', 'submitted', 'survey', 'pending'];
 
+    public const DOCUMENT_STATE_LABELS = [
+        'verified' => 'Terverifikasi',
+        'pending' => 'Menunggu verifikasi',
+        'rejected' => 'Ditolak, unggah ulang',
+        'missing' => 'Belum diunggah',
+    ];
+
+    /**
+     * Kelengkapan dokumen wajib (daftar jenisnya diatur admin di Pengaturan).
+     * Satu jenis dianggap lengkap bila ada minimal satu dokumen jenis itu yang sudah diverifikasi.
+     *
+     * @return array{items: array<int, array{type: string, label: string, state: string, state_label: string}>, verified: int, total: int, complete: bool}
+     */
+    public function documentChecklist(): array
+    {
+        $labels = Document::typeLabels();
+        $byType = $this->documents()->get(['type', 'status'])->groupBy('type');
+        $items = [];
+
+        foreach (Setting::current()->requiredDocumentTypes() as $type) {
+            $docs = $byType->get($type, collect());
+            $state = match (true) {
+                $docs->contains('status', 'verified') => 'verified',
+                $docs->contains('status', 'pending') => 'pending',
+                $docs->contains('status', 'rejected') => 'rejected',
+                default => 'missing',
+            };
+
+            $items[] = [
+                'type' => $type,
+                'label' => $labels[$type] ?? $type,
+                'state' => $state,
+                'state_label' => self::DOCUMENT_STATE_LABELS[$state],
+            ];
+        }
+
+        $verified = count(array_filter($items, fn ($item) => $item['state'] === 'verified'));
+
+        return ['items' => $items, 'verified' => $verified, 'total' => count($items), 'complete' => $verified === count($items)];
+    }
+
+    /** Pesan penolakan bila dokumen wajib belum lengkap; null bila sudah lengkap (atau tidak ada yang wajib). */
+    public function documentGateMessage(): ?string
+    {
+        $checklist = $this->documentChecklist();
+
+        if ($checklist['complete']) {
+            return null;
+        }
+
+        $lacking = collect($checklist['items'])
+            ->reject(fn ($item) => $item['state'] === 'verified')
+            ->map(fn ($item) => $item['label'].' ('.mb_strtolower($item['state_label']).')')
+            ->implode(', ');
+
+        return 'Dokumen wajib belum lengkap: '.$lacking.'. Semua dokumen wajib harus diverifikasi (admin/supervisor) lebih dulu.';
+    }
+
     public function isFinal(): bool
     {
         return in_array($this->status, self::FINAL_STATUSES, true);

@@ -117,6 +117,38 @@
 
                     {{-- Panel: Dokumen --}}
                     <div id="tabPanel-dokumen" class="tab-panel">
+                        @php
+                            $checklist = $order->documentChecklist();
+                        @endphp
+                        @if ($checklist['total'] > 0)
+                            <div class="p-5 border-b border-slate-100">
+                                <div class="flex items-center justify-between mb-3">
+                                    <p class="text-sm font-medium text-slate-700">Kelengkapan Dokumen Wajib</p>
+                                    <span class="text-xs px-2 py-1 rounded-full {{ $checklist['complete'] ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">
+                                        {{ $checklist['verified'] }} dari {{ $checklist['total'] }} terverifikasi
+                                    </span>
+                                </div>
+                                <ul class="grid sm:grid-cols-2 gap-2">
+                                    @foreach ($checklist['items'] as $item)
+                                        <li class="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm">
+                                            <span class="text-slate-700">{{ $item['label'] }}</span>
+                                            <span class="text-xs px-2 py-0.5 rounded-full {{ match ($item['state']) {
+                                                'verified' => 'bg-emerald-100 text-emerald-700',
+                                                'pending' => 'bg-amber-100 text-amber-700',
+                                                'rejected' => 'bg-red-100 text-red-700',
+                                                default => 'bg-slate-100 text-slate-500',
+                                            } }}">{{ $item['state_label'] }}</span>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                                @unless ($checklist['complete'])
+                                    <p class="text-xs text-slate-400 mt-3">
+                                        Status "Siap Diajukan" dan pengajuan ke leasing baru bisa dilakukan setelah semua dokumen wajib diverifikasi.
+                                    </p>
+                                @endunless
+                            </div>
+                        @endif
+
                         @if ($canEdit)
                         <div class="p-5 border-b border-slate-100">
                             <form method="POST" action="{{ route('orders.documents.store', $order) }}" enctype="multipart/form-data"

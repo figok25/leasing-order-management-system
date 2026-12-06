@@ -45,6 +45,10 @@ class OrderStatusService
             $this->fail('Status tidak bisa diubah dari '.($labels[$from] ?? $from).' ke '.($labels[$to] ?? $to).'.');
         }
 
+        if ($to === 'ready_to_submit' && ($gate = $order->documentGateMessage())) {
+            $this->fail($gate);
+        }
+
         DB::transaction(function () use ($order, $to, $by, $description, $labels) {
             if ($to === 'approved') {
                 $this->reserveVehicle($order);

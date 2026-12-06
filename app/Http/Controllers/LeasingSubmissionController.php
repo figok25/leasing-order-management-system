@@ -35,6 +35,10 @@ class LeasingSubmissionController extends Controller
             ]);
         }
 
+        if ($gate = $order->documentGateMessage()) {
+            return back()->withErrors(['order' => $gate]);
+        }
+
         $data = $request->validate([
             'leasing_id' => [
                 'required',

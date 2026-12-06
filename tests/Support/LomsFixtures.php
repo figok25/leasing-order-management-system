@@ -3,6 +3,7 @@
 namespace Tests\Support;
 
 use App\Models\Customer;
+use App\Models\Document;
 use App\Models\Leasing;
 use App\Models\Order;
 use App\Models\User;
@@ -15,12 +16,28 @@ trait LomsFixtures
 
     protected ?User $defaultSales = null;
 
+    /**
+     * Baris pengaturan untuk tes. Dokumen wajib dikosongkan agar tes alur lain tidak bergantung pada
+     * daftar bawaan (KTP + KK); tes kelengkapan dokumen mengaturnya sendiri lewat requireDocuments().
+     */
     protected function seedSetting(): void
     {
-        DB::table('settings')->insertOrIgnore([
-            'id' => 1, 'dealer_name' => 'Dealer Test', 'order_number_format' => 'ORD{0000}',
-            'created_at' => now(), 'updated_at' => now(),
+        DB::table('settings')->updateOrInsert(['id' => 1], [
+            'dealer_name' => 'Dealer Test', 'order_number_format' => 'ORD{0000}',
+            'required_documents' => '[]', 'created_at' => now(), 'updated_at' => now(),
         ]);
+    }
+
+    /** Menetapkan jenis dokumen wajib untuk satu tes. */
+    protected function requireDocuments(array $types): void
+    {
+        DB::table('settings')->update(['required_documents' => json_encode(array_values($types))]);
+    }
+
+    /** Menambahkan dokumen dengan status tertentu pada order (tanpa berkas nyata). */
+    protected function addDocument(Order $order, string $type, string $status = 'verified'): Document
+    {
+        return $order->documents()->create(['type' => $type, 'file_path' => "documents/{$order->id}/{$type}.jpg", 'status' => $status]);
     }
 
     protected function makeUser(string $role = 'sales', array $attrs = []): User
