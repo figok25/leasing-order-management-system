@@ -5,6 +5,7 @@ namespace Tests\Feature\Audit;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
@@ -16,6 +17,7 @@ class SeededDataSmokeTest extends TestCase
 
     public function test_every_role_can_browse_the_main_pages_with_seeded_data(): void
     {
+        Storage::fake('local'); // seeder menulis berkas dokumen contoh; jangan menyentuh penyimpanan asli
         $this->seed();
         $this->assertGreaterThan(50, Order::count(), 'Seeder seharusnya membuat banyak order dummy.');
 
